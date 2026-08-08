@@ -26,6 +26,7 @@ export default function App() {
       <LoginScreen
         onSignup={() => setScreen("signup")}
         onHome={() => setScreen("landing")}
+        onForgotPassword={() => setScreen("forgotPassword")}
       />
     );
   }

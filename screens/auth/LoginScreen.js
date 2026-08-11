@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-export default function LoginScreen({ onSignup, onHome, onForgotPassword }) {
+export default function LoginScreen({ onSignup, onHome, onForgotPassword, onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,6 +20,7 @@ export default function LoginScreen({ onSignup, onHome, onForgotPassword }) {
     console.log("Login pressed");
     console.log("Email:", email);
     console.log("Password:", password);
+    onLogin(); // Call the onLogin function passed as a prop to navigate to the dashboard
   };
 
   return (

@@ -8,12 +8,16 @@ import DashboardScreen from "./screens/student/Dashboard";
 import TherapistsScreen from "./screens/student/Therapists";
 import TherapistProfile from "./screens/student/TherapistProfile";
 import BookAppointment from "./screens/student/BookAppointment";
+import AppointmentConfirmation from "./screens/student/AppointmentConfirmation";
+import Appointments from "./screens/student/Appointments";
+
+
 
 export default function App() {
   const [screen, setScreen] = useState("landing");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
-  
-
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [appointments, setAppointments] = useState([]);
   
   if (screen === "landing") {
     return (
@@ -64,6 +68,14 @@ if (screen === "dashboard") {
       onMessages={() => setScreen("messages")}
       onResources={() => setScreen("resources")}
       onProfile={() => setScreen("profile")}
+      onViewProfile={(therapist) => {
+        setSelectedTherapist(therapist);
+        setScreen("therapist-profile");
+      }}
+      onBookAppointment={(therapist) => {
+        setSelectedTherapist(therapist);
+        setScreen("book-appointment");
+      }}
     />
   );
 }
@@ -80,6 +92,10 @@ if (screen === "therapists") {
       onViewProfile={(therapist) => {
         setSelectedTherapist(therapist);
         setScreen("therapist-profile");
+      }}
+      onBookAppointment={(therapist) => {
+        setSelectedTherapist(therapist);
+        setScreen("book-appointment");
       }}
     />
   );
@@ -106,13 +122,55 @@ if (screen === "book-appointment") {
       therapist={selectedTherapist}
       onBack={() => setScreen("therapist-profile")}
       onConfirm={(appointment) => {
-        console.log("Appointment confirmed:", appointment);
+  const newAppointment = {
+    ...appointment,
+    status: "confirmed",
+  };
 
+  setAppointments((prev) => [
+    ...prev,
+    newAppointment,
+  ]);
+
+  setSelectedAppointment(newAppointment);
+  setScreen("appointment-confirmation");
+}}
        
+      
+    />
+  );
+}
+
+
+if (screen === "appointment-confirmation") {
+  return (
+    <AppointmentConfirmation
+      appointment={selectedAppointment}
+      onViewAppointments={() => {
+        setScreen("appointments");
+      }}
+      onDashboard={() => {
+        setScreen("dashboard");
       }}
     />
   );
 }
 
+if (screen === "appointments") {
+  return (
+    <Appointments
+      appointments={appointments}
+      onDashboard={() => setScreen("dashboard")}
+      onTherapists={() => setScreen("therapists")}
+      onMessages={() => setScreen("messages")}
+      onResources={() => setScreen("resources")}
+      onProfile={() => setScreen("profile")}
+      onLogout={() => setScreen("login")}
+      onViewAppointment={(appointment) => {
+        console.log("Appointment selected:", appointment);
+      }}
+    />
+  );
+}
   return null;
 }

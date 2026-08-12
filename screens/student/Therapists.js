@@ -18,6 +18,7 @@ export default function Therapists({
   onProfile,
   onLogout,
   onViewProfile,
+  onBookAppointment
 }) {
   const [search, setSearch] = useState("");
 
@@ -65,7 +66,7 @@ export default function Therapists({
   return (
     <View style={styles.container}>
 
-      {/* ================= SIDEBAR ================= */}
+      {/* SIDEBAR */}
 
       <View style={styles.sidebar}>
 
@@ -255,7 +256,7 @@ export default function Therapists({
       </View>
 
 
-      {/* ================= MAIN CONTENT ================= */}
+      {/* MAIN CONTENT */}
 
       <ScrollView
         style={styles.main}
@@ -525,9 +526,10 @@ export default function Therapists({
 
                   <TouchableOpacity
                     style={styles.profileButton}
+                    onPress={() => onViewProfile(therapist)}
                   >
 
-                    <Text style={styles.profileButtonText} onPress={() => onViewProfile(therapist)}>
+                    <Text style={styles.profileButtonText}>
                       View Profile
                     </Text>
 
@@ -536,6 +538,7 @@ export default function Therapists({
 
                   <TouchableOpacity
                     style={styles.bookButton}
+                    onPress={() => onBookAppointment(therapist)}
                   >
 
                     <Text style={styles.bookButtonText}>

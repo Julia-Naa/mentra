@@ -17,6 +17,7 @@ export default function DashboardScreen({
   onMessages,
   onResources,
   onProfile,
+  onViewProfile,
 }) {
   const quickActions = [
     {
@@ -24,12 +25,14 @@ export default function DashboardScreen({
       title: "Find a Therapist",
       description: "Connect with qualified professionals",
       color: "#4CC9C0",
+      onPress: onTherapists,
     },
     {
       icon: "calendar-outline",
       title: "Book Appointment",
       description: "Schedule a session that suits you",
       color: "#5B6EF5",
+      onPress: onAppointments,
     },
     {
       icon: "chatbubble-ellipses-outline",
@@ -51,21 +54,21 @@ export default function DashboardScreen({
       profession: "Counselling Psychologist",
       rating: "4.9",
       reviews: "124",
-      specialty: "Anxiety • Stress",
+      specialty: ["Anxiety", "Stress"],
     },
     {
       name: "Dr. Efua Darko",
       profession: "Clinical Psychologist",
       rating: "4.8",
       reviews: "98",
-      specialty: "Depression • Self-esteem",
+      specialty: ["Depression", "Self-esteem"],
     },
     {
       name: "Dr. Ama Serwaa",
       profession: "Mental Health Specialist",
       rating: "4.9",
       reviews: "156",
-      specialty: "Trauma • Relationships",
+      specialty: ["Trauma", "Relationships"],
     },
   ];
 
@@ -283,7 +286,7 @@ export default function DashboardScreen({
       </View>
 
 
-      {/* ================= MAIN AREA ================= */}
+      {/* MAIN AREA */}
 
       <View style={styles.mainArea}>
 
@@ -357,7 +360,7 @@ export default function DashboardScreen({
           contentContainerStyle={styles.scrollContent}
         >
 
-          {/* ================= WELCOME ================= */}
+          {/*WELCOME*/}
 
           <View style={styles.welcomeCard}>
 
@@ -396,7 +399,7 @@ export default function DashboardScreen({
           </View>
 
 
-          {/* ================= QUICK ACTIONS ================= */}
+          {/* QUICK ACTIONS */}
 
           <View style={styles.sectionHeader}>
 
@@ -413,6 +416,7 @@ export default function DashboardScreen({
               <TouchableOpacity
                 key={index}
                 style={styles.actionCard}
+                onPress={action.onPress}
               >
 
                 <View
@@ -454,7 +458,7 @@ export default function DashboardScreen({
           </View>
 
 
-          {/* ================= THERAPISTS ================= */}
+          {/* THERAPISTS */}
 
           <View style={styles.sectionHeader}>
 
@@ -517,7 +521,7 @@ export default function DashboardScreen({
 
                   <View style={styles.specialtyTag}>
                     <Text style={styles.specialtyText}>
-                      {therapist.specialty}
+                      {therapist.specialty.join(" • ")}
                     </Text>
                   </View>
 
@@ -525,6 +529,7 @@ export default function DashboardScreen({
 
                 <TouchableOpacity
                   style={styles.profileButton}
+                  onPress={() => onViewProfile(therapist)}
                 >
                   <Text style={styles.profileButtonText}>
                     View Profile

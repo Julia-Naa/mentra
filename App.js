@@ -5,6 +5,7 @@ import LoginScreen from "./screens/auth/LoginScreen";
 import SignupScreen from "./screens/auth/SignupScreen";
 import ForgotPasswordScreen from "./screens/auth/ForgotPasswordScreen";
 import DashboardScreen from "./screens/student/Dashboard";
+import TherapistsScreen from "./screens/student/Therapists";
 
 
 export default function App() {
@@ -55,14 +56,28 @@ if (screen === "dashboard") {
   return (
     <DashboardScreen
       onLogout={() => setScreen("login")}
-      onTherapists={() => console.log("Therapists")}
-      onAppointments={() => console.log("Appointments")}
-      onMessages={() => console.log("Messages")}
-      onResources={() => console.log("Resources")}
-      onProfile={() => console.log("Profile")}
+      onTherapists={() => setScreen("therapists")}
+      onAppointments={() => setScreen("appointments")}
+      onMessages={() => setScreen("messages")}
+      onResources={() => setScreen("resources")}
+      onProfile={() => setScreen("profile")}
     />
   );
 }
+
+if (screen === "therapists") {
+  return (
+    <TherapistsScreen
+      onDashboard={() => setScreen("dashboard")}
+      onAppointments={() => setScreen("appointments")}
+      onMessages={() => setScreen("messages")}
+      onResources={() => setScreen("resources")}
+      onProfile={() => setScreen("profile")}
+      onLogout={() => setScreen("login")}
+    />
+  );
+}
+
 
   return null;
 }

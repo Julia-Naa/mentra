@@ -7,12 +7,14 @@ import ForgotPasswordScreen from "./screens/auth/ForgotPasswordScreen";
 import DashboardScreen from "./screens/student/Dashboard";
 import TherapistsScreen from "./screens/student/Therapists";
 import TherapistProfile from "./screens/student/TherapistProfile";
+import BookAppointment from "./screens/student/BookAppointment";
 
 export default function App() {
   const [screen, setScreen] = useState("landing");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
+  
 
-  // LANDING PAGE
+  
   if (screen === "landing") {
     return (
       <LandingScreen
@@ -22,7 +24,7 @@ export default function App() {
     );
   }
 
-  // LOGIN PAGE
+  
   if (screen === "login") {
     return (
       <LoginScreen
@@ -34,7 +36,7 @@ export default function App() {
     );
   }
 
-  // SIGN UP PAGE
+  
   if (screen === "signup") {
     return (
       <SignupScreen
@@ -89,7 +91,7 @@ if (screen === "therapist-profile") {
       therapist={selectedTherapist}
       onBack={() => setScreen("therapists")}
       onBookAppointment={() => {
-        console.log("Book appointment clicked");
+        setScreen("book-appointment");
       }}
       onMessage={() => {
         console.log("Message therapist clicked");
@@ -98,7 +100,19 @@ if (screen === "therapist-profile") {
   );
 }
 
+if (screen === "book-appointment") {
+  return (
+    <BookAppointment
+      therapist={selectedTherapist}
+      onBack={() => setScreen("therapist-profile")}
+      onConfirm={(appointment) => {
+        console.log("Appointment confirmed:", appointment);
 
+       
+      }}
+    />
+  );
+}
 
   return null;
 }

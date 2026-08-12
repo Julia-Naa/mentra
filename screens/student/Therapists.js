@@ -17,6 +17,7 @@ export default function Therapists({
   onResources,
   onProfile,
   onLogout,
+  onViewProfile,
 }) {
   const [search, setSearch] = useState("");
 
@@ -526,7 +527,7 @@ export default function Therapists({
                     style={styles.profileButton}
                   >
 
-                    <Text style={styles.profileButtonText}>
+                    <Text style={styles.profileButtonText} onPress={() => onViewProfile(therapist)}>
                       View Profile
                     </Text>
 

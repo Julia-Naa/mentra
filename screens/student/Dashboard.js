@@ -39,6 +39,7 @@ export default function DashboardScreen({
       title: "Chat Now",
       description: "Message your therapist",
       color: "#7565E8",
+      onPress: onMessages,
     },
     {
       icon: "book-outline",
@@ -93,7 +94,7 @@ export default function DashboardScreen({
   return (
     <View style={styles.page}>
 
-      {/* ================= SIDEBAR ================= */}
+      {/* SIDEBAR */}
 
       <View style={styles.sidebar}>
 

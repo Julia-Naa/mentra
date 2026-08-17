@@ -11,6 +11,7 @@ import BookAppointment from "./screens/student/BookAppointment";
 import AppointmentConfirmation from "./screens/student/AppointmentConfirmation";
 import Appointments from "./screens/student/Appointments";
 import Messages from "./screens/student/Messages";
+import Resources from "./screens/student/Resources";
 
 
 export default function App() {
@@ -185,6 +186,21 @@ if (screen === "messages") {
     />
   );
 }
+
+
+if (screen === "resources") {
+  return (
+    <Resources
+      onDashboard={() => setScreen("dashboard")}
+      onTherapists={() => setScreen("therapists")}
+      onAppointments={() => setScreen("appointments")}
+      onMessages={() => setScreen("messages")}
+      onProfile={() => setScreen("profile")}
+      onLogout={() => setScreen("login")}
+    />
+  );
+}
+
 
   return null;
 }

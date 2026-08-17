@@ -14,8 +14,6 @@ export default function HeroSection({ onSignup }) {
       {/* LEFT COLUMN */}
       <View style={styles.left}>
 
-        
-
         <Text style={styles.title}>
           Support for your{"\n"}
           {" "}
@@ -52,8 +50,9 @@ export default function HeroSection({ onSignup }) {
       <View style={styles.right}>
 
         <Image
-           source={require("../assets/images/hero.png")}
+          source={require("../assets/images/hero.png")}
           style={styles.heroImage}
+          resizeMode="cover"
         />
 
       </View>
@@ -68,22 +67,24 @@ const styles = StyleSheet.create({
 
 container:{
     flexDirection:"row",
-    justifyContent:"space-between",
     alignItems:"center",
 
-    paddingHorizontal:80,
-    paddingVertical:70,
+    minHeight: "100vh",
 
     backgroundColor:"#F8FAFC",
 },
 
 left:{
-    width:"48%"
+    flex: 1,
+    justifyContent: "center",
+    paddingLeft: 80,
+    paddingRight: 40,
 },
 
 right:{
-    width:"60%",
-    alignItems:"center",
+    flex: 1,
+    alignItems: "flex-end",
+    paddingRight:60,
 },
 
 
@@ -148,10 +149,9 @@ secondaryText:{
 },
 
 heroImage:{
-    width:600,
-    height:850,
-
-    resizeMode:"contain",
+    width: "100%",
+    height: "100%",
+    aspectRatio: 1.4,
 }
 
 });

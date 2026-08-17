@@ -15,6 +15,7 @@ export default function Appointments({
   onTherapists,
   onMessages,
   onResources,
+  onMoodTracker,
   onProfile,
   onLogout,
   onViewAppointment,
@@ -139,7 +140,10 @@ export default function Appointments({
 
           {/* MOOD TRACKER */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity
+           style={styles.navItem}
+           onPress={onMoodTracker}
+           >
             <Ionicons
               name="happy-outline"
               size={23}

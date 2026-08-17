@@ -9,12 +9,14 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import MoodTracker from "./MoodTracker";
 
 export default function Therapists({
   onDashboard,
   onAppointments,
   onMessages,
   onResources,
+  onMoodTracker,
   onProfile,
   onLogout,
   onViewProfile,
@@ -177,7 +179,10 @@ export default function Therapists({
 
           {/* Mood Tracker */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity
+           style={styles.navItem}
+           onPress={onMoodTracker}
+           >
             <Ionicons
               name="happy-outline"
               size={23}

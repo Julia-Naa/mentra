@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   TouchableOpacity,
   TextInput,
@@ -85,6 +86,7 @@ export default function Resources({
   onTherapists,
   onAppointments,
   onMessages,
+  onMoodTracker,
   onProfile,
   onLogout,
 }) {
@@ -119,10 +121,11 @@ export default function Resources({
         <View style={styles.sidebar}>
 
           <View style={styles.logoContainer}>
-            <Text style={styles.logoText}>mentra</Text>
-            <Text style={styles.logoSubtext}>
-              support. heal. thrive.
-            </Text>
+             <Image
+               source={require("../../assets/images/mentra-logo.png")}
+               style={styles.logo}
+              resizeMode="contain"
+               />
           </View>
 
           <ScrollView
@@ -162,6 +165,7 @@ export default function Resources({
             <SidebarItem
               icon="happy-outline"
               title="Mood Tracker"
+              onPress={onMoodTracker}
             />
 
             <SidebarItem
@@ -618,23 +622,16 @@ const styles = StyleSheet.create({
   },
 
   logoContainer: {
-    paddingHorizontal: 40,
-    paddingTop: 32,
-    paddingBottom: 25,
+    alignItems: "flex-start",
+    marginBottom: 25,
+    paddingLeft: 10,
   },
 
-  logoText: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: "#43C6C0",
+  logo: {
+    width: 150,
+    height: 70,
   },
 
-  logoSubtext: {
-    fontSize: 10,
-    color: "#17345F",
-    marginTop: -2,
-    marginLeft: 35,
-  },
 
   sidebarContent: {
     paddingHorizontal: 18,

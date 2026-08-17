@@ -12,6 +12,7 @@ import AppointmentConfirmation from "./screens/student/AppointmentConfirmation";
 import Appointments from "./screens/student/Appointments";
 import Messages from "./screens/student/Messages";
 import Resources from "./screens/student/Resources";
+import MoodTracker from "./screens/student/MoodTracker";
 
 
 export default function App() {
@@ -77,6 +78,7 @@ if (screen === "dashboard") {
         setSelectedTherapist(therapist);
         setScreen("book-appointment");
       }}
+      onMoodTracker={() => setScreen("moodTracker")}
     />
   );
 }
@@ -98,6 +100,7 @@ if (screen === "therapists") {
         setSelectedTherapist(therapist);
         setScreen("book-appointment");
       }}
+      onMoodTracker={() => setScreen("moodTracker")}
     />
   );
 }
@@ -170,6 +173,7 @@ if (screen === "appointments") {
       onViewAppointment={(appointment) => {
         console.log("Appointment selected:", appointment);
       }}
+      onMoodTracker={() => setScreen("moodTracker")}
     />
   );
 }
@@ -183,6 +187,7 @@ if (screen === "messages") {
       onResources={() => setScreen("resources")}
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
+      onMoodTracker={() => setScreen("moodTracker")}
     />
   );
 }
@@ -195,6 +200,22 @@ if (screen === "resources") {
       onTherapists={() => setScreen("therapists")}
       onAppointments={() => setScreen("appointments")}
       onMessages={() => setScreen("messages")}
+      onProfile={() => setScreen("profile")}
+      onLogout={() => setScreen("login")}
+      onMoodTracker={() => setScreen("moodTracker")}
+    />
+  );
+}
+
+
+if (screen === "moodTracker") {
+  return (
+    <MoodTracker
+      onDashboard={() => setScreen("dashboard")}
+      onTherapists={() => setScreen("therapists")}
+      onAppointments={() => setScreen("appointments")}
+      onMessages={() => setScreen("messages")}
+      onResources={() => setScreen("resources")}
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
     />

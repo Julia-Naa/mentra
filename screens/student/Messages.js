@@ -16,6 +16,7 @@ export default function Messages({
   onTherapists,
   onAppointments,
   onResources,
+  onMoodTracker,
   onProfile,
   onLogout,
 }) {
@@ -257,7 +258,7 @@ export default function Messages({
       </View>
 
 
-      {/* ================= SLIDE-IN SIDEBAR ================= */}
+      {/*SLIDE-IN SIDEBAR*/}
 
       {showSidebar && (
         <View style={styles.sidebarOverlayWrap}>
@@ -288,6 +289,7 @@ export default function Messages({
                 {navItem("calendar-outline", "Appointments", onAppointments)}
                 {navItem("chatbubble-outline", "Messages", null, true)}
                 {navItem("book-outline", "Resources", onResources)}
+                {navItem("happy-outline", "Mood Tracker", onMoodTracker)}
                 {navItem("person-outline", "Profile", onProfile)}
                 {navItem("log-out-outline", "Logout", onLogout)}
               </View>

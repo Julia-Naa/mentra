@@ -18,6 +18,7 @@ export default function DashboardScreen({
   onResources,
   onProfile,
   onViewProfile,
+  onMoodTracker,
 }) {
   const quickActions = [
     {
@@ -46,6 +47,7 @@ export default function DashboardScreen({
       title: "Browse Resources",
       description: "Explore helpful articles and videos",
       color: "#4285F4",
+      onPress: onResources,
     },
   ];
 
@@ -188,7 +190,10 @@ export default function DashboardScreen({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity
+           style={styles.menuItem}
+           onPress={onMoodTracker}
+           >
             <Ionicons
               name="happy-outline"
               size={23}

@@ -251,10 +251,10 @@ export default function DashboardScreen({
             <Ionicons
               name="log-out-outline"
               size={23}
-              color="#7183A7"
+              color="#E45B5B"
             />
 
-            <Text style={styles.menuText}>
+            <Text style={styles.logoutText}>
               Logout
             </Text>
           </TouchableOpacity>
@@ -675,6 +675,13 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
+  },
+
+  logoutText: {
+    marginLeft: 18,
+    fontSize: 16,
+    color: "#E45B5B",
+    fontWeight: "600",
   },
 
   helpCard: {

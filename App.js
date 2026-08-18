@@ -14,6 +14,7 @@ import Messages from "./screens/student/Messages";
 import Resources from "./screens/student/Resources";
 import MoodTracker from "./screens/student/MoodTracker";
 import Profile from "./screens/student/Profile";
+import Settings from "./screens/student/settings";
 
 
 export default function App() {
@@ -80,6 +81,7 @@ if (screen === "dashboard") {
         setScreen("book-appointment");
       }}
       onMoodTracker={() => setScreen("moodTracker")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }
@@ -233,6 +235,22 @@ if (screen === "profile") {
       onMessages={() => setScreen("messages")}
       onResources={() => setScreen("resources")}
       onMoodTracker={() => setScreen("moodTracker")}
+      onLogout={() => setScreen("login")}
+    />
+  );
+}
+
+
+if (screen === "settings") {
+  return (
+    <Settings
+      onDashboard={() => setScreen("dashboard")}
+      onTherapists={() => setScreen("therapists")}
+      onAppointments={() => setScreen("appointments")}
+      onMessages={() => setScreen("messages")}
+      onResources={() => setScreen("resources")}
+      onMoodTracker={() => setScreen("moodTracker")}
+      onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
     />
   );

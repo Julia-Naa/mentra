@@ -19,6 +19,7 @@ export default function DashboardScreen({
   onProfile,
   onViewProfile,
   onMoodTracker,
+  onSettings,
 }) {
   const quickActions = [
     {
@@ -220,7 +221,10 @@ export default function DashboardScreen({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={onSettings}
+            >
             <Ionicons
               name="settings-outline"
               size={23}

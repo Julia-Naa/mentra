@@ -104,6 +104,7 @@ if (screen === "therapists") {
         setScreen("book-appointment");
       }}
       onMoodTracker={() => setScreen("moodTracker")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }
@@ -177,6 +178,7 @@ if (screen === "appointments") {
         console.log("Appointment selected:", appointment);
       }}
       onMoodTracker={() => setScreen("moodTracker")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }

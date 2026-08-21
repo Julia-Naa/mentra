@@ -19,6 +19,7 @@ export default function Appointments({
   onProfile,
   onLogout,
   onViewAppointment,
+  onSettings,
 }) {
   const upcomingAppointments = appointments.filter(
     (appointment) => appointment?.status !== "completed"
@@ -174,7 +175,10 @@ export default function Appointments({
 
           {/* SETTINGS */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity
+           style={styles.navItem}
+           onPress={onSettings}
+           >
             <Ionicons
               name="settings-outline"
               size={23}

@@ -20,7 +20,8 @@ export default function Therapists({
   onProfile,
   onLogout,
   onViewProfile,
-  onBookAppointment
+  onBookAppointment,
+  onSettings,
 }) {
   const [search, setSearch] = useState("");
 
@@ -213,7 +214,10 @@ export default function Therapists({
 
           {/* Settings */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity
+           style={styles.navItem}
+           onPress={onSettings}
+           >
             <Ionicons
               name="settings-outline"
               size={23}

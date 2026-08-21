@@ -193,6 +193,7 @@ if (screen === "messages") {
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
       onMoodTracker={() => setScreen("moodTracker")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }
@@ -208,6 +209,7 @@ if (screen === "resources") {
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
       onMoodTracker={() => setScreen("moodTracker")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }
@@ -223,6 +225,7 @@ if (screen === "moodTracker") {
       onResources={() => setScreen("resources")}
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }
@@ -238,6 +241,7 @@ if (screen === "profile") {
       onResources={() => setScreen("resources")}
       onMoodTracker={() => setScreen("moodTracker")}
       onLogout={() => setScreen("login")}
+      onSettings={() => setScreen("settings")}
     />
   );
 }

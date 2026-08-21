@@ -89,6 +89,7 @@ export default function MoodTracker({
   onMessages,
   onResources,
   onProfile,
+  onSettings,
   onLogout,
 }) {
   const { width } = useWindowDimensions();
@@ -175,6 +176,7 @@ export default function MoodTracker({
             <SidebarItem
               icon="settings-outline"
               title="Settings"
+              onPress={onSettings}
             />
 
             <SidebarItem

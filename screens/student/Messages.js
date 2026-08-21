@@ -18,6 +18,7 @@ export default function Messages({
   onResources,
   onMoodTracker,
   onProfile,
+  onSettings,
   onLogout,
 }) {
   const [showSidebar, setShowSidebar] = useState(false);
@@ -291,6 +292,7 @@ export default function Messages({
                 {navItem("book-outline", "Resources", onResources)}
                 {navItem("happy-outline", "Mood Tracker", onMoodTracker)}
                 {navItem("person-outline", "Profile", onProfile)}
+                {navItem("settings-outline", "Settings", onSettings)}
                 {navItem("log-out-outline", "Logout", onLogout)}
               </View>
 

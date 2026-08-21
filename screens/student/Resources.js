@@ -88,6 +88,7 @@ export default function Resources({
   onMessages,
   onMoodTracker,
   onProfile,
+  onSettings,
   onLogout,
 }) {
   const { width } = useWindowDimensions();
@@ -177,6 +178,7 @@ export default function Resources({
             <SidebarItem
               icon="settings-outline"
               title="Settings"
+              onPress={onSettings}
             />
 
             <SidebarItem

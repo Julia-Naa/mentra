@@ -12,7 +12,7 @@ const steps = [
   {
     id: 2,
     icon: "search-outline",
-    title: "Choose Therapist",
+    title: "Choose Counsellor",
     description: "Browse verified counsellors and mental health professionals.",
   },
   {

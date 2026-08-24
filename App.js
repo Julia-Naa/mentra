@@ -16,9 +16,11 @@ import MoodTracker from "./screens/student/MoodTracker";
 import Profile from "./screens/student/Profile";
 import Settings from "./screens/student/settings";
 
+import CounsellorDashboard from "./screens/counsellor/CounsellorDashboard";
+
 
 export default function App() {
-  const [screen, setScreen] = useState("landing");
+  const [screen, setScreen] = useState("counsellor-dashboard");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [appointments, setAppointments] = useState([]);
@@ -261,6 +263,22 @@ if (screen === "settings") {
     />
   );
 }
+
+
+if (screen === "counsellor-dashboard") {
+  return (
+    <CounsellorDashboard
+      onAppointments={() => setScreen("counsellor-appointments")}
+      onStudents={() => setScreen("counsellor-students")}
+      onMessages={() => setScreen("counsellor-messages")}
+      onAvailability={() => setScreen("counsellor-availability")}
+      onProfile={() => setScreen("counsellor-profile")}
+      onSettings={() => setScreen("counsellor-settings")}
+      onLogout={() => setScreen("login")}
+    />
+  );
+}
+
 
 
   return null;

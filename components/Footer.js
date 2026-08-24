@@ -88,7 +88,7 @@ export default function Footer() {
 
           <TouchableOpacity>
             <Text style={styles.link}>
-              For Therapists
+              For Counsellors
             </Text>
           </TouchableOpacity>
 

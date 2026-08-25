@@ -61,7 +61,7 @@ export default function CounsellorProfile({
         <View style={styles.sidebar}>
 
           <Image
-            source={require("../../assets/mentra-logo.png")}
+            source={require("../../assets/images/mentra-logo.png")}
             style={styles.logo}
             resizeMode="contain"
           />

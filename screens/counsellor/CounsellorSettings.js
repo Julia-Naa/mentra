@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
@@ -40,13 +41,11 @@ export default function CounsellorSettings({
         <View style={styles.sidebar}>
 
           <View style={styles.logoContainer}>
-            <Text style={styles.logoText}>
-              mentra
-            </Text>
-
-            <Text style={styles.logoSubtext}>
-              support. heal. thrive.
-            </Text>
+            <Image
+              source={require("../../assets/images/mentra-logo.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
           </View>
 
           <ScrollView
@@ -546,17 +545,11 @@ const styles = StyleSheet.create({
     paddingBottom: 25,
   },
 
-  logoText: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: "#43C6C0",
-  },
-
-  logoSubtext: {
-    fontSize: 10,
-    color: "#17345F",
-    marginTop: -2,
-    marginLeft: 35,
+  logo: {
+    width: 160,
+    height: 65,
+    alignSelf: "center",
+    marginBottom: 25,
   },
 
   sidebarContent: {

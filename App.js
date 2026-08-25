@@ -20,6 +20,7 @@ import Settings from "./screens/student/settings";
 import CounsellorDashboard from "./screens/counsellor/CounsellorDashboard";
 import CounsellorAppointments from "./screens/counsellor/CounsellorAppointments";
 import CounsellorStudents from "./screens/counsellor/CounsellorStudents";
+import CounsellorMessages from "./screens/counsellor/CounsellorMessages";
 
 export default function App() {
   const [screen, setScreen] = useState("counsellor-dashboard");
@@ -303,6 +304,21 @@ if (screen === "counsellor-students") {
       onDashboard={() => setScreen("counsellor-dashboard")}
       onAppointments={() => setScreen("counsellor-appointments")}
       onMessages={() => setScreen("counsellor-messages")}
+      onAvailability={() => setScreen("counsellor-availability")}
+      onProfile={() => setScreen("counsellor-profile")}
+      onSettings={() => setScreen("counsellor-settings")}
+      onLogout={() => setScreen("login")}
+    />
+  );
+}
+
+
+if (screen === "counsellor-messages") {
+  return (
+    <CounsellorMessages
+      onDashboard={() => setScreen("counsellor-dashboard")}
+      onAppointments={() => setScreen("counsellor-appointments")}
+      onStudents={() => setScreen("counsellor-students")}
       onAvailability={() => setScreen("counsellor-availability")}
       onProfile={() => setScreen("counsellor-profile")}
       onSettings={() => setScreen("counsellor-settings")}

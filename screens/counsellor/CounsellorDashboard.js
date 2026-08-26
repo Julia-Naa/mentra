@@ -18,6 +18,7 @@ export default function CounsellorDashboard({
   onProfile,
   onSettings,
   onLogout,
+  onNotifications,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -139,6 +140,7 @@ export default function CounsellorDashboard({
 
               <TouchableOpacity
                 style={styles.notificationButton}
+                onPress={() => onNotifications()}
               >
                 <Ionicons
                   name="notifications-outline"

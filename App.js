@@ -25,6 +25,7 @@ import CounsellorAvailability from "./screens/counsellor/CounsellorAvailability"
 import CounsellorSettings from "./screens/counsellor/CounsellorSettings";
 import CounsellorProfile from "./screens/counsellor/CounsellorProfile";
 import CounsellorAppointmentDetails from "./screens/counsellor/CounsellorAppointmentDetails";
+import CounsellorNotifications from "./screens/counsellor/CounsellorNotifications";
 
 export default function App() {
   const [screen, setScreen] = useState("counsellor-dashboard");
@@ -33,6 +34,9 @@ export default function App() {
   const [appointments, setAppointments] = useState([]);
   const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] =
   useState(null);
+  const [counsellorNotificationCount, setCounsellorNotificationCount] =
+  useState(3);
+
   
   if (screen === "landing") {
     return (
@@ -284,6 +288,7 @@ if (screen === "counsellor-dashboard") {
       onProfile={() => setScreen("counsellor-profile")}
       onSettings={() => setScreen("counsellor-settings")}
       onLogout={() => setScreen("login")}
+      onNotifications={() => setScreen("counsellor-notifications")}
     />
   );
 }
@@ -303,6 +308,7 @@ if (screen === "counsellor-appointments") {
        setSelectedCounsellorAppointment(appointment);
        setScreen("counsellor-appointment-details");
       }}
+      onNotifications={() => setScreen("counsellor-notifications")}
     />
   );
 }
@@ -469,7 +475,21 @@ if (screen === "counsellor-appointment-details") {
 }
 
 
+if (screen === "counsellor-notifications") {
+  return (
+    <CounsellorNotifications
+      onBack={() => setScreen("counsellor-dashboard")}
 
+      onAppointments={() =>
+        setScreen("counsellor-appointments")
+      }
+
+      onMessages={() =>
+        setScreen("counsellor-messages")
+      }
+    />
+  );
+}
 
 
   return null;

@@ -19,6 +19,7 @@ export default function CounsellorAppointments({
   onProfile,
   onSettings,
   onLogout,
+  onViewDetails,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -407,21 +408,22 @@ export default function CounsellorAppointments({
             ) : (
               filteredAppointments.map((appointment) => (
                 <AppointmentItem
-                  key={appointment.id}
-                  appointment={appointment}
-                  onAccept={() =>
-                    updateStatus(
-                      appointment.id,
-                      "Confirmed"
-                    )
-                  }
-                  onDecline={() =>
-                    updateStatus(
-                      appointment.id,
-                      "Declined"
-                    )
-                  }
-                />
+                 key={appointment.id}
+                 appointment={appointment}
+                 onViewDetails={() => onViewDetails(appointment)}
+                 onAccept={() =>
+                 updateStatus(
+                  appointment.id,
+                 "Confirmed"
+             )
+            }
+                 onDecline={() =>
+                updateStatus(
+                appointment.id,
+                "Declined"
+          )
+               }
+/>
               ))
             )}
           </View>
@@ -463,57 +465,65 @@ function AppointmentItem({
   appointment,
   onAccept,
   onDecline,
+  onViewDetails,
 }) {
   const isPending = appointment.status === "Pending";
   const isDeclined = appointment.status === "Declined";
 
   return (
     <View style={styles.appointmentItem}>
-      <View style={styles.appointmentTime}>
-        <Text style={styles.timeText}>
-          {appointment.time}
-        </Text>
+      <TouchableOpacity
+  style={styles.appointmentClickable}
+  onPress={onViewDetails}
+  activeOpacity={0.7}
+>
+  <View style={styles.appointmentTime}>
+    <Text style={styles.timeText}>
+      {appointment.time}
+    </Text>
 
-        <Text style={styles.dateText}>
-          {appointment.date}
-        </Text>
-      </View>
+    <Text style={styles.dateText}>
+      {appointment.date}
+    </Text>
+  </View>
 
-      <View style={styles.verticalLine} />
+  <View style={styles.verticalLine} />
 
-      <View style={styles.appointmentAvatar}>
-        <Ionicons
-          name="person"
-          size={19}
-          color="#FFFFFF"
-        />
-      </View>
+  <View style={styles.appointmentAvatar}>
+    <Ionicons
+      name="person"
+      size={19}
+      color="#FFFFFF"
+    />
+  </View>
 
-      <View style={styles.appointmentDetails}>
-        <Text style={styles.appointmentStudent}>
-          {appointment.student}
-        </Text>
+  <View style={styles.appointmentDetails}>
+    <Text style={styles.appointmentStudent}>
+      {appointment.student}
+    </Text>
 
-        <Text style={styles.appointmentType}>
-          {appointment.type}
-        </Text>
+    <Text style={styles.appointmentType}>
+      {appointment.type}
+    </Text>
 
-        <View style={styles.modeRow}>
-          <Ionicons
-            name={
-              appointment.mode === "Video Session"
-                ? "videocam-outline"
-                : "location-outline"
-            }
-            size={13}
-            color="#8192AA"
-          />
+    <View style={styles.modeRow}>
+      <Ionicons
+        name={
+          appointment.mode === "Video Session"
+            ? "videocam-outline"
+            : "location-outline"
+        }
+        size={13}
+        color="#8192AA"
+      />
 
-          <Text style={styles.modeText}>
-            {appointment.mode}
-          </Text>
-        </View>
-      </View>
+      <Text style={styles.modeText}>
+        {appointment.mode}
+      </Text>
+    </View>
+  </View>
+</TouchableOpacity>
+
 
       <View style={styles.appointmentActions}>
         <View
@@ -1166,4 +1176,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
+appointmentClickable: {
+  flex: 1,
+  flexDirection: "row",
+  alignItems: "center",
+},
+
 });

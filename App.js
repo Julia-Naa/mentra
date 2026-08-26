@@ -24,12 +24,15 @@ import CounsellorMessages from "./screens/counsellor/CounsellorMessages";
 import CounsellorAvailability from "./screens/counsellor/CounsellorAvailability";
 import CounsellorSettings from "./screens/counsellor/CounsellorSettings";
 import CounsellorProfile from "./screens/counsellor/CounsellorProfile";
+import CounsellorAppointmentDetails from "./screens/counsellor/CounsellorAppointmentDetails";
 
 export default function App() {
   const [screen, setScreen] = useState("counsellor-dashboard");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [appointments, setAppointments] = useState([]);
+  const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] =
+  useState(null);
   
   if (screen === "landing") {
     return (
@@ -296,6 +299,10 @@ if (screen === "counsellor-appointments") {
       onProfile={() => setScreen("counsellor-profile")}
       onSettings={() => setScreen("counsellor-settings")}
       onLogout={() => setScreen("login")}
+      onViewDetails={(appointment) => {
+       setSelectedCounsellorAppointment(appointment);
+       setScreen("counsellor-appointment-details");
+      }}
     />
   );
 }
@@ -414,5 +421,56 @@ if (screen === "counsellor-profile") {
     />
   );
 }
+
+
+if (screen === "counsellor-appointment-details") {
+  return (
+    <CounsellorAppointmentDetails
+      appointment={selectedCounsellorAppointment}
+
+      onBack={() =>
+        setScreen("counsellor-appointments")
+      }
+
+      onMessage={(student) => {
+        console.log("Message student:", student);
+        setScreen("counsellor-messages");
+      }}
+
+      onDashboard={() =>
+        setScreen("counsellor-dashboard")
+      }
+
+      onStudents={() =>
+        setScreen("counsellor-students")
+      }
+
+      onMessages={() =>
+        setScreen("counsellor-messages")
+      }
+
+      onAvailability={() =>
+        setScreen("counsellor-availability")
+      }
+
+      onProfile={() =>
+        setScreen("counsellor-profile")
+      }
+
+      onSettings={() =>
+        setScreen("counsellor-settings")
+      }
+
+      onLogout={() =>
+        setScreen("login")
+      }
+    />
+  );
+}
+
+
+
+
+
   return null;
 }

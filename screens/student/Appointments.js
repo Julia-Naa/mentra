@@ -10,7 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 
 export default function Appointments({
-  appointments = [],
+  appointments,
   onDashboard,
   onTherapists,
   onMessages,
@@ -499,7 +499,7 @@ function AppointmentCard({
   return (
     <View style={styles.appointmentCard}>
 
-      {/* THERAPIST */}
+     
 
       <View style={styles.cardLeft}>
 
@@ -534,20 +534,48 @@ function AppointmentCard({
             </Text>
 
             {!past && (
-              <View style={styles.confirmedBadge}>
+  <View
+    style={[
+      styles.confirmedBadge,
+      appointment?.status === "Pending" &&
+        styles.pendingBadge,
+      appointment?.status === "Declined" &&
+        styles.declinedBadge,
+    ]}
+  >
 
-                <Ionicons
-                  name="checkmark-circle"
-                  size={14}
-                  color="#32B8B0"
-                />
+    <Ionicons
+      name={
+        appointment?.status === "Pending"
+          ? "time-outline"
+          : appointment?.status === "Declined"
+          ? "close-circle-outline"
+          : "checkmark-circle"
+      }
+      size={14}
+      color={
+        appointment?.status === "Pending"
+          ? "#D88A38"
+          : appointment?.status === "Declined"
+          ? "#E45B5B"
+          : "#32B8B0"
+      }
+    />
 
-                <Text style={styles.confirmedText}>
-                  Confirmed
-                </Text>
+    <Text
+      style={[
+        styles.confirmedText,
+        appointment?.status === "Pending" &&
+          styles.pendingText,
+        appointment?.status === "Declined" &&
+          styles.declinedText,
+      ]}
+    >
+      {appointment?.status || "Pending"}
+    </Text>
 
-              </View>
-            )}
+  </View>
+)}
 
             {past && (
               <View style={styles.completedBadge}>
@@ -1132,5 +1160,21 @@ const styles = StyleSheet.create({
   bottomSpace: {
     height: 40,
   },
+
+pendingBadge: {
+  backgroundColor: "#FFF4E6",
+},
+
+pendingText: {
+  color: "#D88A38",
+},
+
+declinedBadge: {
+  backgroundColor: "#FDECEC",
+},
+
+declinedText: {
+  color: "#E45B5B",
+},
 
 });

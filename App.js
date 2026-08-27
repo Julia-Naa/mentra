@@ -28,16 +28,64 @@ import CounsellorAppointmentDetails from "./screens/counsellor/CounsellorAppoint
 import CounsellorNotifications from "./screens/counsellor/CounsellorNotifications";
 
 export default function App() {
-  const [screen, setScreen] = useState("counsellor-dashboard");
+  const [screen, setScreen] = useState("landing");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
-  const [appointments, setAppointments] = useState([]);
   const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] =
   useState(null);
   const [counsellorNotificationCount, setCounsellorNotificationCount] =
   useState(3);
+  const [appointments, setAppointments] = useState([
+  {
+    id: 1,
+    student: "Ama Owusu",
+    date: "Today",
+    time: "10:00 AM",
+    type: "Individual Counselling",
+    mode: "Video Session",
+    status: "Confirmed",
+  },
+  {
+    id: 2,
+    student: "Kwame Mensah",
+    date: "Today",
+    time: "12:30 PM",
+    type: "Academic Support",
+    mode: "Video Session",
+    status: "Confirmed",
+  },
+  {
+    id: 3,
+    student: "Esi Asante",
+    date: "Tomorrow",
+    time: "9:00 AM",
+    type: "Personal Counselling",
+    mode: "In-Person",
+    status: "Confirmed",
+  },
+  {
+    id: 4,
+    student: "Nana Yaa",
+    date: "Tomorrow",
+    time: "2:00 PM",
+    type: "Academic Support",
+    mode: "Video Session",
+    status: "Pending",
+  },
+]);
 
   
+  const updateAppointmentStatus = (appointmentId, newStatus) => {
+    setAppointments((current) =>
+      current.map((appointment) =>
+        appointment.id === appointmentId
+          ? { ...appointment, status: newStatus }
+          : appointment
+      )
+    );
+  };
+
+
   if (screen === "landing") {
     return (
       <LandingScreen
@@ -297,6 +345,8 @@ if (screen === "counsellor-dashboard") {
 if (screen === "counsellor-appointments") {
   return (
     <CounsellorAppointments
+      appointments={appointments}
+      onUpdateStatus={updateAppointmentStatus}
       onDashboard={() => setScreen("counsellor-dashboard")}
       onStudents={() => setScreen("counsellor-students")}
       onMessages={() => setScreen("counsellor-messages")}
@@ -428,7 +478,6 @@ if (screen === "counsellor-profile") {
   );
 }
 
-
 if (screen === "counsellor-appointment-details") {
   return (
     <CounsellorAppointmentDetails
@@ -438,38 +487,37 @@ if (screen === "counsellor-appointment-details") {
         setScreen("counsellor-appointments")
       }
 
-      onMessage={(student) => {
-        console.log("Message student:", student);
-        setScreen("counsellor-messages");
+      onAccept={() => {
+        updateAppointmentStatus(
+          selectedCounsellorAppointment.id,
+          "Confirmed"
+        );
+
+        setSelectedCounsellorAppointment({
+          ...selectedCounsellorAppointment,
+          status: "Confirmed",
+        });
+
+        setScreen("counsellor-appointments");
       }}
 
-      onDashboard={() =>
-        setScreen("counsellor-dashboard")
-      }
+      onDecline={() => {
+        updateAppointmentStatus(
+          selectedCounsellorAppointment.id,
+          "Declined"
+        );
 
-      onStudents={() =>
-        setScreen("counsellor-students")
-      }
+        setSelectedCounsellorAppointment({
+          ...selectedCounsellorAppointment,
+          status: "Declined",
+        });
 
-      onMessages={() =>
-        setScreen("counsellor-messages")
-      }
+        setScreen("counsellor-appointments");
+      }}
 
-      onAvailability={() =>
-        setScreen("counsellor-availability")
-      }
-
-      onProfile={() =>
-        setScreen("counsellor-profile")
-      }
-
-      onSettings={() =>
-        setScreen("counsellor-settings")
-      }
-
-      onLogout={() =>
-        setScreen("login")
-      }
+      onMessage={() => {
+        setScreen("counsellor-messages");
+      }}
     />
   );
 }

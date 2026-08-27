@@ -12,6 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 
 export default function CounsellorAppointments({
+  appointments,
   onDashboard,
   onStudents,
   onMessages,
@@ -28,71 +29,18 @@ export default function CounsellorAppointments({
   const [activeTab, setActiveTab] = useState("Today");
   const [search, setSearch] = useState("");
 
-  const [appointments, setAppointments] = useState([
-    {
-      id: 1,
-      student: "Ama Owusu",
-      time: "10:00 AM",
-      date: "Today",
-      type: "Individual Counselling",
-      mode: "Video Session",
-      status: "Confirmed",
-    },
-    {
-      id: 2,
-      student: "Kwame Mensah",
-      time: "12:30 PM",
-      date: "Today",
-      type: "Follow-up Session",
-      mode: "Video Session",
-      status: "Confirmed",
-    },
-    {
-      id: 3,
-      student: "Esi Asante",
-      time: "3:00 PM",
-      date: "Today",
-      type: "Individual Counselling",
-      mode: "In Person",
-      status: "Confirmed",
-    },
-    {
-      id: 4,
-      student: "Nana Yaa",
-      time: "4:30 PM",
-      date: "Today",
-      type: "Academic Support",
-      mode: "Video Session",
-      status: "Pending",
-    },
-    {
-      id: 5,
-      student: "Adwoa Boateng",
-      time: "10:30 AM",
-      date: "Tomorrow",
-      type: "Individual Counselling",
-      mode: "Video Session",
-      status: "Confirmed",
-    },
-    {
-      id: 6,
-      student: "Daniel Osei",
-      time: "2:00 PM",
-      date: "Tomorrow",
-      type: "Stress Management",
-      mode: "In Person",
-      status: "Confirmed",
-    },
-    {
-      id: 7,
-      student: "Mavis Asare",
-      time: "11:00 AM",
-      date: "Wednesday",
-      type: "Follow-up Session",
-      mode: "Video Session",
-      status: "Confirmed",
-    },
-  ]);
+  const updateAppointmentStatus = (appointmentId, newStatus) => {
+  setAppointments((currentAppointments) =>
+    currentAppointments.map((appointment) =>
+      appointment.id === appointmentId
+        ? {
+            ...appointment,
+            status: newStatus,
+          }
+        : appointment
+    )
+  );
+};
 
   const filteredAppointments = useMemo(() => {
     return appointments.filter((appointment) => {

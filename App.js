@@ -16,6 +16,7 @@ import Resources from "./screens/student/Resources";
 import MoodTracker from "./screens/student/MoodTracker";
 import Profile from "./screens/student/Profile";
 import Settings from "./screens/student/settings";
+import Notifications from "./screens/student/Notifications";
 
 import CounsellorDashboard from "./screens/counsellor/CounsellorDashboard";
 import CounsellorAppointments from "./screens/counsellor/CounsellorAppointments";
@@ -28,13 +29,14 @@ import CounsellorAppointmentDetails from "./screens/counsellor/CounsellorAppoint
 import CounsellorNotifications from "./screens/counsellor/CounsellorNotifications";
 
 export default function App() {
-  const [screen, setScreen] = useState("landing");
+  const [screen, setScreen] = useState("dashboard");
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] =
   useState(null);
   const [counsellorNotificationCount, setCounsellorNotificationCount] =
   useState(3);
+  const [studentNotifications, setStudentNotifications] = useState([]);
   const [appointments, setAppointments] = useState([
   {
     id: 1,
@@ -76,14 +78,43 @@ export default function App() {
 
   
   const updateAppointmentStatus = (appointmentId, newStatus) => {
-    setAppointments((current) =>
-      current.map((appointment) =>
-        appointment.id === appointmentId
-          ? { ...appointment, status: newStatus }
-          : appointment
-      )
-    );
+  setAppointments((currentAppointments) =>
+    currentAppointments.map((appointment) =>
+      appointment.id === appointmentId
+        ? {
+            ...appointment,
+            status: newStatus,
+          }
+        : appointment
+    )
+  );
+
+  const appointment = appointments.find(
+    (item) => item.id === appointmentId
+  );
+
+  if (!appointment) return;
+
+  const isConfirmed = newStatus === "Confirmed";
+
+  const newNotification = {
+    id: Date.now(),
+    type: "appointment",
+    title: isConfirmed
+      ? "Appointment Confirmed"
+      : "Appointment Declined",
+    message: isConfirmed
+      ? `Your counselling appointment on ${appointment.date} at ${appointment.time} has been confirmed.`
+      : `Your counselling appointment on ${appointment.date} at ${appointment.time} has been declined.`,
+    time: "Just now",
+    unread: true,
   };
+
+  setStudentNotifications((currentNotifications) => [
+    newNotification,
+    ...currentNotifications,
+  ]);
+};
 
 
   if (screen === "landing") {
@@ -145,6 +176,7 @@ if (screen === "dashboard") {
       }}
       onMoodTracker={() => setScreen("moodTracker")}
       onSettings={() => setScreen("settings")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }
@@ -168,6 +200,7 @@ if (screen === "therapists") {
       }}
       onMoodTracker={() => setScreen("moodTracker")}
       onSettings={() => setScreen("settings")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }
@@ -273,6 +306,7 @@ if (screen === "resources") {
       onLogout={() => setScreen("login")}
       onMoodTracker={() => setScreen("moodTracker")}
       onSettings={() => setScreen("settings")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }
@@ -324,6 +358,19 @@ if (screen === "settings") {
     />
   );
 }
+
+if (screen === "notifications") {
+  return (
+    <Notifications
+      notifications={studentNotifications}
+      onBack={() => setScreen("dashboard")}
+      onAppointments={() => setScreen("appointments")}
+    />
+  );
+}
+
+
+
 
 
 if (screen === "counsellor-dashboard") {

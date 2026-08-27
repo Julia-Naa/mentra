@@ -20,6 +20,7 @@ export default function DashboardScreen({
   onViewProfile,
   onMoodTracker,
   onSettings,
+  onNotifications,
 }) {
   const quickActions = [
     {
@@ -138,7 +139,7 @@ export default function DashboardScreen({
             />
 
             <Text style={styles.menuText}>
-              Therapists
+              Counsellors
             </Text>
           </TouchableOpacity>
 
@@ -322,7 +323,8 @@ export default function DashboardScreen({
 
           <View style={styles.profileArea}>
 
-            <TouchableOpacity style={styles.notification}>
+            <TouchableOpacity style={styles.notification}
+            onPress={onNotifications}>
               <Ionicons
                 name="notifications-outline"
                 size={27}

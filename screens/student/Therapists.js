@@ -22,6 +22,7 @@ export default function Therapists({
   onViewProfile,
   onBookAppointment,
   onSettings,
+  onNotifications,
 }) {
   const [search, setSearch] = useState("");
 
@@ -117,7 +118,7 @@ export default function Therapists({
             />
 
             <Text style={styles.navTextActive}>
-              Therapists
+              Counsellors
             </Text>
           </TouchableOpacity>
 
@@ -293,7 +294,8 @@ export default function Therapists({
 
           <View style={styles.headerRight}>
 
-            <TouchableOpacity style={styles.notification}>
+            <TouchableOpacity style={styles.notification}
+             onPress={onNotifications}>
 
               <Ionicons
                 name="notifications-outline"
@@ -352,7 +354,7 @@ export default function Therapists({
         <View style={styles.titleSection}>
 
           <Text style={styles.pageTitle}>
-            Find a Therapist
+            Find a Counsellor
           </Text>
 
           <Text style={styles.pageSubtitle}>

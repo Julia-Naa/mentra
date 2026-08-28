@@ -323,6 +323,7 @@ if (screen === "moodTracker") {
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
       onSettings={() => setScreen("settings")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }
@@ -339,6 +340,7 @@ if (screen === "profile") {
       onMoodTracker={() => setScreen("moodTracker")}
       onLogout={() => setScreen("login")}
       onSettings={() => setScreen("settings")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }
@@ -355,6 +357,7 @@ if (screen === "settings") {
       onMoodTracker={() => setScreen("moodTracker")}
       onProfile={() => setScreen("profile")}
       onLogout={() => setScreen("login")}
+      onNotifications={() => setScreen("notifications")}
     />
   );
 }

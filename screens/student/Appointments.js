@@ -79,7 +79,7 @@ export default function Appointments({
             />
 
             <Text style={styles.navText}>
-              Therapists
+              Counsellors
             </Text>
           </TouchableOpacity>
 
@@ -405,7 +405,7 @@ export default function Appointments({
               onPress={onTherapists}
             >
               <Text style={styles.emptyButtonText}>
-                Find a Therapist
+                Find a Counsellor
               </Text>
             </TouchableOpacity>
 
@@ -530,7 +530,7 @@ function AppointmentCard({
           <View style={styles.nameRow}>
 
             <Text style={styles.therapistName}>
-              {therapist?.name || "Your Therapist"}
+              {therapist?.name || "Your Counsellor"}
             </Text>
 
             {!past && (

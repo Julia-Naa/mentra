@@ -348,7 +348,7 @@ export default function DashboardScreen({
 
             <View>
               <Text style={styles.userName}>
-                Julia
+                Ama Owusu
               </Text>
 
               <Text style={styles.userRole}>
@@ -381,7 +381,7 @@ export default function DashboardScreen({
               <Text style={styles.welcomeTitle}>
                 Welcome back,{" "}
                 <Text style={styles.welcomeName}>
-                  Julia!
+                  Ama!
                 </Text>{" "}
                 👋
               </Text>

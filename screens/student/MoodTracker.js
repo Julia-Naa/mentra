@@ -91,6 +91,7 @@ export default function MoodTracker({
   onProfile,
   onSettings,
   onLogout,
+  onNotifications,
 }) {
   const { width } = useWindowDimensions();
 
@@ -139,7 +140,7 @@ export default function MoodTracker({
 
             <SidebarItem
               icon="people-outline"
-              title="Therapists"
+              title="Counsellors"
               onPress={onTherapists}
             />
 
@@ -237,7 +238,7 @@ export default function MoodTracker({
 
             <View style={styles.userInfo}>
 
-              <View style={styles.notificationButton}>
+              <TouchableOpacity style={styles.notificationButton} onPress={onNotifications}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}
@@ -249,7 +250,7 @@ export default function MoodTracker({
                     2
                   </Text>
                 </View>
-              </View>
+              </TouchableOpacity>
 
               <View style={styles.userAvatar}>
                 <Ionicons

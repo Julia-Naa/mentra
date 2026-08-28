@@ -142,7 +142,7 @@ export default function Resources({
 
             <SidebarItem
               icon="people-outline"
-              title="Therapists"
+              title="Counsellors"
               onPress={onTherapists}
             />
 

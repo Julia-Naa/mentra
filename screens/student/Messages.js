@@ -20,6 +20,7 @@ export default function Messages({
   onProfile,
   onSettings,
   onLogout,
+  onNotifications,
 }) {
   const [showSidebar, setShowSidebar] = useState(false);
 
@@ -286,7 +287,7 @@ export default function Messages({
 
               <View style={styles.menu}>
                 {navItem("home-outline", "Dashboard", onDashboard)}
-                {navItem("people-outline", "Therapists", onTherapists)}
+                {navItem("people-outline", "Counsellors", onTherapists)}
                 {navItem("calendar-outline", "Appointments", onAppointments)}
                 {navItem("chatbubble-outline", "Messages", null, true)}
                 {navItem("book-outline", "Resources", onResources)}

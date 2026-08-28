@@ -20,6 +20,7 @@ export default function Profile({
   onMoodTracker,
   onSettings,
   onLogout,
+  onNotifications,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -68,7 +69,7 @@ export default function Profile({
 
             <SidebarItem
               icon="people-outline"
-              title="Therapists"
+              title="Counsellors"
               onPress={onTherapists}
             />
 
@@ -168,7 +169,7 @@ export default function Profile({
 
             <View style={styles.userInfo}>
 
-              <View style={styles.notificationButton}>
+              <TouchableOpacity style={styles.notificationButton} onPress={onNotifications}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}
@@ -180,7 +181,7 @@ export default function Profile({
                     2
                   </Text>
                 </View>
-              </View>
+              </TouchableOpacity>
 
               <View style={styles.userAvatar}>
                 <Ionicons

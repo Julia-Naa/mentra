@@ -246,7 +246,7 @@ export default function CounsellorDashboard({
 
             <View>
               <Text style={styles.greeting}>
-                Good morning, {user?.name?.split(" ")[0]} 👋
+                Good morning, {user?.name} 👋
               </Text>
 
               <Text style={styles.subtitle}>

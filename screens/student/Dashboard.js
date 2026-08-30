@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,10 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
 export default function DashboardScreen({
   onLogout,
@@ -22,6 +26,17 @@ export default function DashboardScreen({
   onSettings,
   onNotifications,
 }) {
+  const { user } = useAuth();
+  const unreadNotifications = useUnreadCount();
+  const unreadMessages = useUnreadMessageCount();
+  const [therapists, setTherapists] = useState([]);
+  const [resources, setResources] = useState([]);
+
+  useEffect(() => {
+    apiGet("/therapists").then(({ therapists }) => setTherapists(therapists.slice(0, 3))).catch(() => {});
+    apiGet("/resources").then(({ resources }) => setResources(resources.slice(0, 3))).catch(() => {});
+  }, []);
+
   const quickActions = [
     {
       icon: "person-add-outline",
@@ -50,48 +65,6 @@ export default function DashboardScreen({
       description: "Explore helpful articles and videos",
       color: "#4285F4",
       onPress: onResources,
-    },
-  ];
-
-  const therapists = [
-    {
-      name: "Dr. Kofi Asare",
-      profession: "Counselling Psychologist",
-      rating: "4.9",
-      reviews: "124",
-      specialty: ["Anxiety", "Stress"],
-    },
-    {
-      name: "Dr. Efua Darko",
-      profession: "Clinical Psychologist",
-      rating: "4.8",
-      reviews: "98",
-      specialty: ["Depression", "Self-esteem"],
-    },
-    {
-      name: "Dr. Ama Serwaa",
-      profession: "Mental Health Specialist",
-      rating: "4.9",
-      reviews: "156",
-      specialty: ["Trauma", "Relationships"],
-    },
-  ];
-
-  const resources = [
-    {
-      type: "Article",
-      title: "5 Ways to Manage Exam Stress",
-      time: "5 min read",
-    },
-    {
-      type: "Video",
-      title: "Understanding Anxiety",
-      time: "12 min watch",
-    },
-    {
-      type: "Guide",
-      title: "Building Healthy Habits",
-      time: "8 min read",
     },
   ];
 
@@ -172,9 +145,11 @@ export default function DashboardScreen({
               Messages
             </Text>
 
-            <View style={styles.notificationBadge}>
-              <Text style={styles.badgeText}>3</Text>
-            </View>
+            {unreadMessages > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.badgeText}>{unreadMessages}</Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -331,11 +306,13 @@ export default function DashboardScreen({
                 color="#7183A7"
               />
 
-              <View style={styles.notificationTop}>
-                <Text style={styles.notificationText}>
-                  2
-                </Text>
-              </View>
+              {unreadNotifications > 0 && (
+                <View style={styles.notificationTop}>
+                  <Text style={styles.notificationText}>
+                    {unreadNotifications}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
 
             <View style={styles.avatar}>
@@ -348,7 +325,7 @@ export default function DashboardScreen({
 
             <View>
               <Text style={styles.userName}>
-                Ama Owusu
+                {user?.name}
               </Text>
 
               <Text style={styles.userRole}>
@@ -381,7 +358,7 @@ export default function DashboardScreen({
               <Text style={styles.welcomeTitle}>
                 Welcome back,{" "}
                 <Text style={styles.welcomeName}>
-                  Ama!
+                  {user?.name?.split(" ")[0]}!
                 </Text>{" "}
                 👋
               </Text>
@@ -488,10 +465,10 @@ export default function DashboardScreen({
 
           <View style={styles.therapistsRow}>
 
-            {therapists.map((therapist, index) => (
+            {therapists.map((therapist) => (
 
               <View
-                key={index}
+                key={therapist.id}
                 style={styles.therapistCard}
               >
 
@@ -510,30 +487,12 @@ export default function DashboardScreen({
                   </Text>
 
                   <Text style={styles.profession}>
-                    {therapist.profession}
+                    {therapist.title}
                   </Text>
-
-                  <View style={styles.ratingRow}>
-
-                    <Ionicons
-                      name="star"
-                      size={15}
-                      color="#F5B82E"
-                    />
-
-                    <Text style={styles.rating}>
-                      {therapist.rating}
-                    </Text>
-
-                    <Text style={styles.reviews}>
-                      ({therapist.reviews})
-                    </Text>
-
-                  </View>
 
                   <View style={styles.specialtyTag}>
                     <Text style={styles.specialtyText}>
-                      {therapist.specialty.join(" • ")}
+                      {therapist.specializations.join(" • ")}
                     </Text>
                   </View>
 
@@ -573,10 +532,10 @@ export default function DashboardScreen({
 
           <View style={styles.resourcesRow}>
 
-            {resources.map((resource, index) => (
+            {resources.map((resource) => (
 
               <TouchableOpacity
-                key={index}
+                key={resource.id}
                 style={styles.resourceCard}
               >
 
@@ -591,7 +550,7 @@ export default function DashboardScreen({
                 </Text>
 
                 <Text style={styles.resourceTime}>
-                  {resource.time}
+                  {resource.duration}
                 </Text>
 
               </TouchableOpacity>

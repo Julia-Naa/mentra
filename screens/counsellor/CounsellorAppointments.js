@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,9 +10,12 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { toCounsellorView } from "../../utils/appointmentFormat";
 
 export default function CounsellorAppointments({
-  appointments,
   onDashboard,
   onStudents,
   onMessages,
@@ -25,29 +28,42 @@ export default function CounsellorAppointments({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [activeTab, setActiveTab] = useState("Today");
   const [search, setSearch] = useState("");
+  const [appointments, setAppointments] = useState([]);
 
-  const updateAppointmentStatus = (appointmentId, newStatus) => {
-  setAppointments((currentAppointments) =>
-    currentAppointments.map((appointment) =>
-      appointment.id === appointmentId
-        ? {
-            ...appointment,
-            status: newStatus,
-          }
-        : appointment
-    )
-  );
-};
+  const loadAppointments = useCallback(() => {
+    apiGet("/appointments?when=all")
+      .then(({ appointments }) => setAppointments(appointments.map(toCounsellorView)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
+
+  const summary = useMemo(() => {
+    const now = new Date();
+    const today = appointments.filter(
+      (a) => a.date === "Today" && a.rawStatus !== "cancelled" && a.rawStatus !== "rejected"
+    ).length;
+    const upcoming = appointments.filter(
+      (a) => ["pending", "confirmed"].includes(a.rawStatus) && new Date(a.startTime) > now
+    ).length;
+    const pending = appointments.filter((a) => a.rawStatus === "pending").length;
+    const completed = appointments.filter((a) => a.rawStatus === "completed").length;
+    return { today, upcoming, pending, completed };
+  }, [appointments]);
 
   const filteredAppointments = useMemo(() => {
     return appointments.filter((appointment) => {
       const matchesTab =
         activeTab === "All" ||
         (activeTab === "Today" && appointment.date === "Today") ||
-        (activeTab === "Upcoming" && appointment.date !== "Today") ||
+        (activeTab === "Upcoming" && appointment.date !== "Today" && ["Pending", "Confirmed"].includes(appointment.status)) ||
         (activeTab === "Pending" && appointment.status === "Pending");
 
       const matchesSearch = appointment.student
@@ -58,14 +74,14 @@ export default function CounsellorAppointments({
     });
   }, [appointments, activeTab, search]);
 
-  const updateStatus = (id, status) => {
-    setAppointments((current) =>
-      current.map((appointment) =>
-        appointment.id === id
-          ? { ...appointment, status }
-          : appointment
-      )
-    );
+  const handleAccept = async (id) => {
+    await apiPatch(`/appointments/${id}`, { action: "accept" });
+    loadAppointments();
+  };
+
+  const handleDecline = async (id) => {
+    await apiPatch(`/appointments/${id}`, { action: "reject" });
+    loadAppointments();
   };
 
   return (
@@ -179,9 +195,11 @@ export default function CounsellorAppointments({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>3</Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>{unreadCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -194,7 +212,7 @@ export default function CounsellorAppointments({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -249,25 +267,25 @@ export default function CounsellorAppointments({
           >
             <SummaryCard
               icon="calendar-outline"
-              number="4"
+              number={String(summary.today)}
               label="Today's Sessions"
             />
 
             <SummaryCard
               icon="time-outline"
-              number="4"
+              number={String(summary.upcoming)}
               label="Upcoming"
             />
 
             <SummaryCard
               icon="hourglass-outline"
-              number="1"
+              number={String(summary.pending)}
               label="Pending"
             />
 
             <SummaryCard
               icon="checkmark-circle-outline"
-              number="18"
+              number={String(summary.completed)}
               label="Completed"
             />
           </View>
@@ -361,18 +379,8 @@ export default function CounsellorAppointments({
                  key={appointment.id}
                  appointment={appointment}
                  onViewDetails={() => onViewDetails(appointment)}
-                 onAccept={() =>
-                 updateStatus(
-                  appointment.id,
-                 "Confirmed"
-             )
-            }
-                 onDecline={() =>
-                updateStatus(
-                appointment.id,
-                "Declined"
-          )
-               }
+                 onAccept={() => handleAccept(appointment.id)}
+                 onDecline={() => handleDecline(appointment.id)}
 />
               ))
             )}

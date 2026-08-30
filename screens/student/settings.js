@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 export default function Settings({
   onDashboard,
@@ -24,6 +27,8 @@ export default function Settings({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [appointmentNotifications, setAppointmentNotifications] =
     useState(true);
@@ -42,6 +47,29 @@ export default function Settings({
 
   const [darkMode, setDarkMode] =
     useState(false);
+
+  useEffect(() => {
+    apiGet("/profile").then(({ user }) => {
+      setAppointmentNotifications(user.notifyAppointments);
+      setMessageNotifications(user.notifyMessages);
+      setDarkMode(user.darkMode);
+    });
+  }, []);
+
+  const toggleAppointmentNotifications = (value) => {
+    setAppointmentNotifications(value);
+    apiPatch("/profile/notification-settings", { notifyAppointments: value });
+  };
+
+  const toggleMessageNotifications = (value) => {
+    setMessageNotifications(value);
+    apiPatch("/profile/notification-settings", { notifyMessages: value });
+  };
+
+  const toggleDarkMode = (value) => {
+    setDarkMode(value);
+    apiPatch("/profile/notification-settings", { darkMode: value });
+  };
 
   return (
     <View style={styles.container}>
@@ -175,11 +203,13 @@ export default function Settings({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>
-                    2
-                  </Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>
+                      {unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -192,7 +222,7 @@ export default function Settings({
 
               <View>
                 <Text style={styles.userName}>
-                  Ama Owusu
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -245,7 +275,7 @@ export default function Settings({
               title="Appointment Reminders"
               description="Get reminders before your counselling sessions."
               value={appointmentNotifications}
-              onValueChange={setAppointmentNotifications}
+              onValueChange={toggleAppointmentNotifications}
             />
 
             <ToggleSetting
@@ -253,7 +283,7 @@ export default function Settings({
               title="Messages"
               description="Receive notifications when your therapist sends a message."
               value={messageNotifications}
-              onValueChange={setMessageNotifications}
+              onValueChange={toggleMessageNotifications}
             />
 
             <ToggleSetting
@@ -315,7 +345,7 @@ export default function Settings({
               title="Dark Mode"
               description="Use a darker appearance throughout the app."
               value={darkMode}
-              onValueChange={setDarkMode}
+              onValueChange={toggleDarkMode}
             />
 
           </SettingsSection>

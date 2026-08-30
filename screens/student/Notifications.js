@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,38 +8,54 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch, apiPost } from "../../api/client";
+import { onNotification } from "../../api/socket";
+
+function timeAgo(iso) {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diffMs / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
 export default function Notifications({
-  notifications = [],
   onBack,
   onAppointments,
+  onMessages,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
 
-  const [items, setItems] = useState(notifications);
+  const [items, setItems] = useState([]);
 
-  const markAsRead = (id) => {
+  const load = useCallback(() => {
+    apiGet("/notifications").then(({ notifications }) => setItems(notifications));
+  }, []);
+
+  useEffect(() => {
+    load();
+    return onNotification(load);
+  }, [load]);
+
+  const markAsRead = async (id) => {
     setItems((current) =>
       current.map((notification) =>
-        notification.id === id
-          ? { ...notification, unread: false }
-          : notification
+        notification.id === id ? { ...notification, read: true } : notification
       )
     );
+    await apiPatch(`/notifications/${id}/read`);
   };
 
-  const markAllAsRead = () => {
-    setItems((current) =>
-      current.map((notification) => ({
-        ...notification,
-        unread: false,
-      }))
-    );
+  const markAllAsRead = async () => {
+    setItems((current) => current.map((notification) => ({ ...notification, read: true })));
+    await apiPost("/notifications/read-all");
   };
 
   const unreadCount = items.filter(
-    (notification) => notification.unread
+    (notification) => !notification.read
   ).length;
 
   return (
@@ -126,10 +142,10 @@ export default function Notifications({
                 onPress={() => {
                   markAsRead(notification.id);
 
-                  if (
-                    notification.type === "appointment"
-                  ) {
+                  if (notification.type.startsWith("appointment_")) {
                     onAppointments();
+                  } else if (notification.type === "message_received") {
+                    onMessages();
                   }
                 }}
                 style={[
@@ -138,7 +154,7 @@ export default function Notifications({
                   index !== items.length - 1 &&
                     styles.notificationBorder,
 
-                  notification.unread &&
+                  !notification.read &&
                     styles.unreadItem,
                 ]}
               >
@@ -147,8 +163,10 @@ export default function Notifications({
                 <View style={styles.iconContainer}>
                   <Ionicons
                     name={
-                      notification.type === "appointment"
+                      notification.type.startsWith("appointment_")
                         ? "calendar-outline"
+                        : notification.type === "message_received"
+                        ? "chatbubble-outline"
                         : "notifications-outline"
                     }
                     size={22}
@@ -165,7 +183,7 @@ export default function Notifications({
                       {notification.title}
                     </Text>
 
-                    {notification.unread && (
+                    {!notification.read && (
                       <View style={styles.unreadDot} />
                     )}
 
@@ -176,7 +194,7 @@ export default function Notifications({
                   </Text>
 
                   <Text style={styles.notificationTime}>
-                    {notification.time}
+                    {timeAgo(notification.createdAt)}
                   </Text>
 
                 </View>

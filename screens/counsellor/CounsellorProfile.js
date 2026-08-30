@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 export default function CounsellorProfile({
   onDashboard,
@@ -22,28 +25,46 @@ export default function CounsellorProfile({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user: authUser, setUser: setAuthUser } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const [name, setName] = useState("Dr. Sarah Mensah");
-  const [title, setTitle] = useState("School Counsellor");
-  const [email, setEmail] = useState("sarah.mensah@university.edu");
-  const [phone, setPhone] = useState("+233 24 123 4567");
-  const [experience, setExperience] = useState("8");
-  const [bio, setBio] = useState(
-    "I am a compassionate school counsellor dedicated to supporting students through academic, personal and emotional challenges. My goal is to create a safe and welcoming environment where every student feels heard and supported."
-  );
+  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [experience, setExperience] = useState("");
+  const [bio, setBio] = useState("");
+  const [specializations, setSpecializations] = useState("");
+  const [qualifications, setQualifications] = useState("");
 
-  const [specializations, setSpecializations] = useState(
-    "Student Wellbeing, Academic Stress, Anxiety, Personal Development"
-  );
+  useEffect(() => {
+    apiGet("/profile").then(({ user }) => {
+      setName(user.name);
+      setTitle(user.title || "");
+      setEmail(user.email);
+      setPhone(user.phone || "");
+      setExperience(user.experienceYears != null ? String(user.experienceYears) : "");
+      setBio(user.bio || "");
+      setSpecializations(user.specializations.join(", "));
+      setQualifications(user.qualifications.join(", "));
+    });
+  }, []);
 
-  const [qualifications, setQualifications] = useState(
-    "MSc Counselling Psychology, BSc Psychology"
-  );
-
-  const saveProfile = () => {
+  const saveProfile = async () => {
+    const { user } = await apiPatch("/profile", {
+      name,
+      email,
+      title,
+      phone,
+      experienceYears: experience ? Number(experience) : null,
+      bio,
+      specializations: specializations.split(",").map((s) => s.trim()).filter(Boolean),
+      qualifications: qualifications.split(",").map((s) => s.trim()).filter(Boolean),
+    });
+    setAuthUser(user);
     setSaved(true);
     setEditing(false);
 
@@ -165,12 +186,17 @@ export default function CounsellorProfile({
 
             <View style={styles.userInfo}>
 
-              <TouchableOpacity>
+              <TouchableOpacity style={{ position: "relative" }}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}
                   color="#607794"
                 />
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -183,7 +209,7 @@ export default function CounsellorProfile({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {authUser?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -730,6 +756,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#70819D",
     marginTop: 2,
+  },
+
+  notificationBadge: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: "#7466E8",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "700",
   },
 
   /* CONTENT */

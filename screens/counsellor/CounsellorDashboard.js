@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { toCounsellorView } from "../../utils/appointmentFormat";
 
 export default function CounsellorDashboard({
   onAppointments,
@@ -19,9 +23,52 @@ export default function CounsellorDashboard({
   onSettings,
   onLogout,
   onNotifications,
+  onViewDetails,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
+  const [appointments, setAppointments] = useState([]);
+  const [studentCount, setStudentCount] = useState(0);
+
+  const loadAppointments = useCallback(() => {
+    apiGet("/appointments?when=all")
+      .then(({ appointments }) => setAppointments(appointments.map(toCounsellorView)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadAppointments();
+    apiGet("/students").then(({ students }) => setStudentCount(students.length)).catch(() => {});
+  }, [loadAppointments]);
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const today = appointments.filter(
+      (a) => a.date === "Today" && a.rawStatus !== "cancelled" && a.rawStatus !== "rejected"
+    ).length;
+    const upcoming = appointments.filter(
+      (a) => ["pending", "confirmed"].includes(a.rawStatus) && new Date(a.startTime) > now
+    ).length;
+    const pending = appointments.filter((a) => a.rawStatus === "pending");
+    return { today, upcoming, pending };
+  }, [appointments]);
+
+  const todaysSchedule = useMemo(
+    () => appointments.filter((a) => a.date === "Today" && a.rawStatus !== "cancelled" && a.rawStatus !== "rejected"),
+    [appointments]
+  );
+
+  const handleAccept = async (id) => {
+    await apiPatch(`/appointments/${id}`, { action: "accept" });
+    loadAppointments();
+  };
+
+  const handleDecline = async (id) => {
+    await apiPatch(`/appointments/${id}`, { action: "reject" });
+    loadAppointments();
+  };
 
   return (
     <View style={styles.container}>
@@ -148,11 +195,13 @@ export default function CounsellorDashboard({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>
-                    3
-                  </Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>
+                      {unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -165,7 +214,7 @@ export default function CounsellorDashboard({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -197,7 +246,7 @@ export default function CounsellorDashboard({
 
             <View>
               <Text style={styles.greeting}>
-                Good morning, Dr. Sarah 👋
+                Good morning, {user?.name?.split(" ")[0]} 👋
               </Text>
 
               <Text style={styles.subtitle}>
@@ -214,7 +263,7 @@ export default function CounsellorDashboard({
               />
 
               <Text style={styles.dateText}>
-                Monday, August 24
+                {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
               </Text>
 
             </View>
@@ -231,31 +280,31 @@ export default function CounsellorDashboard({
 
             <StatCard
               icon="calendar-outline"
-              number="4"
+              number={String(stats.today)}
               label="Today's Sessions"
               description="Scheduled today"
             />
 
             <StatCard
               icon="time-outline"
-              number="8"
+              number={String(stats.upcoming)}
               label="Upcoming"
-              description="This week"
+              description="Confirmed or pending"
             />
 
             <StatCard
               icon="people-outline"
-              number="24"
+              number={String(studentCount)}
               label="Students"
-              description="Active students"
+              description="With any appointment history"
             />
 
             <StatCard
               icon="person-add-outline"
-              number="3"
+              number={String(stats.pending.length)}
               label="Pending Requests"
               description="Need your attention"
-              highlight
+              highlight={stats.pending.length > 0}
             />
 
           </View>
@@ -293,33 +342,19 @@ export default function CounsellorDashboard({
 
               </View>
 
-              <ScheduleItem
-                time="10:00 AM"
-                student="Ama Owusu"
-                type="Individual Counselling"
-                status="Confirmed"
-              />
-
-              <ScheduleItem
-                time="12:30 PM"
-                student="Kwame Mensah"
-                type="Follow-up Session"
-                status="Confirmed"
-              />
-
-              <ScheduleItem
-                time="3:00 PM"
-                student="Esi Asante"
-                type="Individual Counselling"
-                status="Confirmed"
-              />
-
-              <ScheduleItem
-                time="4:30 PM"
-                student="Nana Yaa"
-                type="Academic Support"
-                status="Pending"
-              />
+              {todaysSchedule.length === 0 ? (
+                <Text style={styles.cardSubtitle}>No sessions scheduled for today.</Text>
+              ) : (
+                todaysSchedule.map((appt) => (
+                  <ScheduleItem
+                    key={appt.id}
+                    time={appt.time}
+                    student={appt.student}
+                    type={appt.type}
+                    status={appt.status}
+                  />
+                ))
+              )}
 
             </View>
 
@@ -340,26 +375,25 @@ export default function CounsellorDashboard({
 
                 <View style={styles.requestBadge}>
                   <Text style={styles.requestBadgeText}>
-                    3 New
+                    {stats.pending.length} New
                   </Text>
                 </View>
 
               </View>
 
-              <RequestItem
-                name="Adwoa Boateng"
-                issue="Academic stress"
-              />
-
-              <RequestItem
-                name="Daniel Osei"
-                issue="Anxiety & stress"
-              />
-
-              <RequestItem
-                name="Mavis Asare"
-                issue="Personal concerns"
-              />
+              {stats.pending.length === 0 ? (
+                <Text style={styles.cardSubtitle}>No pending requests right now.</Text>
+              ) : (
+                stats.pending.slice(0, 3).map((appt) => (
+                  <RequestItem
+                    key={appt.id}
+                    name={appt.student}
+                    issue={appt.type}
+                    onAccept={() => handleAccept(appt.id)}
+                    onDecline={() => handleDecline(appt.id)}
+                  />
+                ))
+              )}
 
               <TouchableOpacity
                 style={styles.requestsButton}
@@ -602,6 +636,8 @@ function ScheduleItem({
 function RequestItem({
   name,
   issue,
+  onAccept,
+  onDecline,
 }) {
   return (
     <View style={styles.requestItem}>
@@ -626,7 +662,7 @@ function RequestItem({
 
       </View>
 
-      <TouchableOpacity style={styles.acceptButton}>
+      <TouchableOpacity style={styles.acceptButton} onPress={onAccept}>
         <Ionicons
           name="checkmark"
           size={17}
@@ -634,7 +670,7 @@ function RequestItem({
         />
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.declineButton}>
+      <TouchableOpacity style={styles.declineButton} onPress={onDecline}>
         <Ionicons
           name="close"
           size={17}

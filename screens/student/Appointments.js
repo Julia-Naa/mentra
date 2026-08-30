@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,9 +8,12 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
+import { toStudentView } from "../../utils/appointmentFormat";
 
 export default function Appointments({
-  appointments,
   onDashboard,
   onTherapists,
   onMessages,
@@ -21,12 +24,22 @@ export default function Appointments({
   onViewAppointment,
   onSettings,
 }) {
+  const { user } = useAuth();
+  const unreadCount = useUnreadMessageCount();
+  const [appointments, setAppointments] = useState([]);
+
+  useEffect(() => {
+    apiGet("/appointments?when=all")
+      .then(({ appointments }) => setAppointments(appointments.map(toStudentView)))
+      .catch(() => {});
+  }, []);
+
   const upcomingAppointments = appointments.filter(
-    (appointment) => appointment?.status !== "completed"
+    (appointment) => appointment?.rawStatus !== "completed" && appointment?.rawStatus !== "cancelled"
   );
 
   const pastAppointments = appointments.filter(
-    (appointment) => appointment?.status === "completed"
+    (appointment) => appointment?.rawStatus === "completed"
   );
 
   return (
@@ -115,11 +128,13 @@ export default function Appointments({
               Messages
             </Text>
 
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                3
-              </Text>
-            </View>
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           {/* RESOURCES */}
@@ -259,7 +274,7 @@ export default function Appointments({
 
             <View>
               <Text style={styles.profileName}>
-                Ama Owusu
+                {user?.name}
               </Text>
 
               <Text style={styles.profileRole}>
@@ -622,9 +637,7 @@ function AppointmentCard({
             </Text>
 
             <Text style={styles.detailValue}>
-              {appointment?.date
-                ? `${appointment.date} Aug 2026`
-                : "Not selected"}
+              {appointment?.date || "Not selected"}
             </Text>
           </View>
 

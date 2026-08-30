@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,69 +10,15 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
-const resources = [
-  {
-    id: 1,
-    type: "Article",
-    title: "5 Ways to Manage Exam Stress",
-    description:
-      "Practical techniques to help you stay calm, focused and confident during stressful academic periods.",
-    duration: "5 min read",
-    category: "Stress",
-    icon: "document-text-outline",
-  },
-  {
-    id: 2,
-    type: "Video",
-    title: "Understanding Anxiety",
-    description:
-      "Learn what anxiety is, why it happens and healthy ways to manage anxious thoughts.",
-    duration: "12 min watch",
-    category: "Anxiety",
-    icon: "play-circle-outline",
-  },
-  {
-    id: 3,
-    type: "Guide",
-    title: "Building Healthy Habits",
-    description:
-      "A simple guide to developing routines that support your mental and emotional wellbeing.",
-    duration: "8 min read",
-    category: "Wellbeing",
-    icon: "book-outline",
-  },
-  {
-    id: 4,
-    type: "Article",
-    title: "How to Improve Your Self-Esteem",
-    description:
-      "Understand self-esteem and discover simple ways to build a healthier relationship with yourself.",
-    duration: "6 min read",
-    category: "Self-esteem",
-    icon: "heart-outline",
-  },
-  {
-    id: 5,
-    type: "Video",
-    title: "Managing Academic Pressure",
-    description:
-      "Helpful strategies for handling assignments, deadlines and the pressure that comes with university life.",
-    duration: "10 min watch",
-    category: "Stress",
-    icon: "play-circle-outline",
-  },
-  {
-    id: 6,
-    type: "Guide",
-    title: "Understanding Depression",
-    description:
-      "Learn about common signs of depression and when it may be helpful to reach out for support.",
-    duration: "7 min read",
-    category: "Depression",
-    icon: "book-outline",
-  },
-];
+const TYPE_ICONS = {
+  Article: "document-text-outline",
+  Video: "play-circle-outline",
+  Guide: "book-outline",
+};
 
 const categories = [
   "All",
@@ -95,9 +41,20 @@ export default function Resources({
   const { width } = useWindowDimensions();
 
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchText, setSearchText] = useState("");
+  const [resources, setResources] = useState([]);
+
+  useEffect(() => {
+    apiGet("/resources")
+      .then(({ resources }) =>
+        setResources(resources.map((r) => ({ ...r, description: r.body, icon: TYPE_ICONS[r.type] || "document-text-outline" })))
+      )
+      .catch(() => {});
+  }, []);
 
   const filteredResources = resources.filter((resource) => {
     const matchesCategory =
@@ -108,7 +65,7 @@ export default function Resources({
       resource.title
         .toLowerCase()
         .includes(searchText.toLowerCase()) ||
-      resource.category
+      (resource.category || "")
         .toLowerCase()
         .includes(searchText.toLowerCase());
 
@@ -259,9 +216,11 @@ export default function Resources({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>2</Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>{unreadCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -273,7 +232,7 @@ export default function Resources({
               </View>
 
               <View>
-                <Text style={styles.userName}>Ama Owusu</Text>
+                <Text style={styles.userName}>{user?.name}</Text>
                 <Text style={styles.userRole}>Student</Text>
               </View>
 

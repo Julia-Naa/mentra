@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 export default function CounsellorSettings({
   onDashboard,
@@ -22,6 +25,8 @@ export default function CounsellorSettings({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [notifications, setNotifications] = useState(true);
   const [appointmentReminders, setAppointmentReminders] =
@@ -31,6 +36,39 @@ export default function CounsellorSettings({
   const [emailNotifications, setEmailNotifications] =
     useState(false);
   const [onlineStatus, setOnlineStatus] = useState(true);
+
+  useEffect(() => {
+    apiGet("/profile").then(({ user }) => {
+      setAppointmentReminders(user.notifyAppointments);
+      setMessageNotifications(user.notifyMessages);
+      setEmailNotifications(user.notifyEmail);
+      setOnlineStatus(user.acceptingAppointments);
+    });
+  }, []);
+
+  const updateNotificationSetting = (field, value) => {
+    apiPatch("/profile/notification-settings", { [field]: value });
+  };
+
+  const toggleAppointmentReminders = (value) => {
+    setAppointmentReminders(value);
+    updateNotificationSetting("notifyAppointments", value);
+  };
+
+  const toggleMessageNotifications = (value) => {
+    setMessageNotifications(value);
+    updateNotificationSetting("notifyMessages", value);
+  };
+
+  const toggleEmailNotifications = (value) => {
+    setEmailNotifications(value);
+    updateNotificationSetting("notifyEmail", value);
+  };
+
+  const toggleAccepting = (value) => {
+    setOnlineStatus(value);
+    apiPatch("/availability/accepting", { acceptingAppointments: value });
+  };
 
   return (
     <View style={styles.container}>
@@ -145,12 +183,17 @@ export default function CounsellorSettings({
             </Text>
 
             <View style={styles.userInfo}>
-              <TouchableOpacity>
+              <TouchableOpacity style={{ position: "relative" }}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}
                   color="#607794"
                 />
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -163,7 +206,7 @@ export default function CounsellorSettings({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -236,7 +279,7 @@ export default function CounsellorSettings({
               title="Appointment Reminders"
               description="Get reminders about upcoming sessions"
               value={appointmentReminders}
-              onValueChange={setAppointmentReminders}
+              onValueChange={toggleAppointmentReminders}
             />
 
             <ToggleRow
@@ -244,7 +287,7 @@ export default function CounsellorSettings({
               title="Message Notifications"
               description="Receive notifications when students message you"
               value={messageNotifications}
-              onValueChange={setMessageNotifications}
+              onValueChange={toggleMessageNotifications}
             />
 
             <ToggleRow
@@ -252,7 +295,7 @@ export default function CounsellorSettings({
               title="Email Notifications"
               description="Receive selected updates by email"
               value={emailNotifications}
-              onValueChange={setEmailNotifications}
+              onValueChange={toggleEmailNotifications}
             />
           </SettingsSection>
 
@@ -268,7 +311,7 @@ export default function CounsellorSettings({
               title="Accept New Appointments"
               description="Allow students to request new appointments"
               value={onlineStatus}
-              onValueChange={setOnlineStatus}
+              onValueChange={toggleAccepting}
             />
 
             <SettingsRow
@@ -639,6 +682,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#70819D",
     marginTop: 2,
+  },
+
+  notificationBadge: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: "#7466E8",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "700",
   },
 
   /* CONTENT */

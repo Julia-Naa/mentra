@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,25 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch, apiPost } from "../../api/client";
+import { onNotification } from "../../api/socket";
+import { useAuth } from "../../context/AuthContext";
+
+function timeAgo(iso) {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diffMs / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+function iconFor(type) {
+  if (type.startsWith("appointment_")) return "calendar-outline";
+  if (type === "message_received") return "chatbubble-outline";
+  return "notifications-outline";
+}
 
 export default function CounsellorNotifications({
   onBack,
@@ -16,92 +35,35 @@ export default function CounsellorNotifications({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
 
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      type: "appointment",
-      title: "New appointment request",
-      message:
-        "Nana Yaa has requested an appointment for Academic Support.",
-      time: "10 minutes ago",
-      unread: true,
-    },
-    {
-      id: 2,
-      type: "message",
-      title: "New message from Ama Owusu",
-      message:
-        "Ama Owusu sent you a new message.",
-      time: "35 minutes ago",
-      unread: true,
-    },
-    {
-      id: 3,
-      type: "appointment",
-      title: "Upcoming appointment",
-      message:
-        "Your appointment with Kwame Mensah starts at 12:30 PM today.",
-      time: "1 hour ago",
-      unread: true,
-    },
-    {
-      id: 4,
-      type: "appointment",
-      title: "Appointment confirmed",
-      message:
-        "Your appointment with Esi Asante has been confirmed.",
-      time: "Yesterday",
-      unread: false,
-    },
-    {
-      id: 5,
-      type: "availability",
-      title: "Availability reminder",
-      message:
-        "Remember to update your availability for next week.",
-      time: "Yesterday",
-      unread: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState([]);
 
-  const getIcon = (type) => {
-    switch (type) {
-      case "appointment":
-        return "calendar-outline";
+  const load = useCallback(() => {
+    apiGet("/notifications").then(({ notifications }) => setNotifications(notifications));
+  }, []);
 
-      case "message":
-        return "chatbubble-outline";
+  useEffect(() => {
+    load();
+    return onNotification(load);
+  }, [load]);
 
-      case "availability":
-        return "time-outline";
-
-      default:
-        return "notifications-outline";
-    }
-  };
-
-  const markAsRead = (id) => {
+  const markAsRead = async (id) => {
     setNotifications((current) =>
       current.map((notification) =>
-        notification.id === id
-          ? { ...notification, unread: false }
-          : notification
+        notification.id === id ? { ...notification, read: true } : notification
       )
     );
+    await apiPatch(`/notifications/${id}/read`);
   };
 
-  const markAllAsRead = () => {
-    setNotifications((current) =>
-      current.map((notification) => ({
-        ...notification,
-        unread: false,
-      }))
-    );
+  const markAllAsRead = async () => {
+    setNotifications((current) => current.map((notification) => ({ ...notification, read: true })));
+    await apiPost("/notifications/read-all");
   };
 
   const unreadCount = notifications.filter(
-    (notification) => notification.unread
+    (notification) => !notification.read
   ).length;
 
   return (
@@ -137,7 +99,7 @@ export default function CounsellorNotifications({
 
             <View>
               <Text style={styles.profileName}>
-                Dr. Sarah Mensah
+                {user?.name}
               </Text>
 
               <Text style={styles.profileRole}>
@@ -280,11 +242,11 @@ export default function CounsellorNotifications({
               onPress={() => {
                 markAsRead(notification.id);
 
-                if (notification.type === "appointment") {
+                if (notification.type.startsWith("appointment_")) {
                   onAppointments();
                 }
 
-                if (notification.type === "message") {
+                if (notification.type === "message_received") {
                   onMessages();
                 }
               }}
@@ -292,7 +254,7 @@ export default function CounsellorNotifications({
                 styles.notificationItem,
                 index !== notifications.length - 1 &&
                   styles.notificationBorder,
-                notification.unread &&
+                !notification.read &&
                   styles.unreadItem,
               ]}
             >
@@ -301,20 +263,16 @@ export default function CounsellorNotifications({
               <View
                 style={[
                   styles.notificationIcon,
-                  notification.type === "message" &&
+                  notification.type === "message_received" &&
                     styles.messageIcon,
-                  notification.type === "availability" &&
-                    styles.availabilityIcon,
                 ]}
               >
                 <Ionicons
-                  name={getIcon(notification.type)}
+                  name={iconFor(notification.type)}
                   size={21}
                   color={
-                    notification.type === "message"
+                    notification.type === "message_received"
                       ? "#7162E8"
-                      : notification.type === "availability"
-                      ? "#F2A64B"
                       : "#42C4BE"
                   }
                 />
@@ -329,7 +287,7 @@ export default function CounsellorNotifications({
                     {notification.title}
                   </Text>
 
-                  {notification.unread && (
+                  {!notification.read && (
                     <View style={styles.unreadDot} />
                   )}
 
@@ -340,7 +298,7 @@ export default function CounsellorNotifications({
                 </Text>
 
                 <Text style={styles.notificationTime}>
-                  {notification.time}
+                  {timeAgo(notification.createdAt)}
                 </Text>
 
               </View>

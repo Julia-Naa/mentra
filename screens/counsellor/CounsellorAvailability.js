@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPut, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 export default function CounsellorAvailability({
   onDashboard,
@@ -23,67 +26,28 @@ export default function CounsellorAvailability({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
-  const [schedule, setSchedule] = useState([
-    {
-      id: 1,
-      day: "Monday",
-      enabled: true,
-      start: "08:00 AM",
-      end: "04:00 PM",
-    },
-    {
-      id: 2,
-      day: "Tuesday",
-      enabled: true,
-      start: "08:00 AM",
-      end: "04:00 PM",
-    },
-    {
-      id: 3,
-      day: "Wednesday",
-      enabled: true,
-      start: "08:00 AM",
-      end: "04:00 PM",
-    },
-    {
-      id: 4,
-      day: "Thursday",
-      enabled: true,
-      start: "08:00 AM",
-      end: "04:00 PM",
-    },
-    {
-      id: 5,
-      day: "Friday",
-      enabled: true,
-      start: "08:00 AM",
-      end: "02:00 PM",
-    },
-    {
-      id: 6,
-      day: "Saturday",
-      enabled: false,
-      start: "09:00 AM",
-      end: "01:00 PM",
-    },
-    {
-      id: 7,
-      day: "Sunday",
-      enabled: false,
-      start: "09:00 AM",
-      end: "01:00 PM",
-    },
-  ]);
-
+  const [schedule, setSchedule] = useState([]);
   const [duration, setDuration] = useState("50");
   const [buffer, setBuffer] = useState("10");
+  const [accepting, setAccepting] = useState(true);
   const [saved, setSaved] = useState(false);
 
-  const toggleDay = (id) => {
+  useEffect(() => {
+    apiGet("/availability/rules").then(({ schedule, sessionDurationMinutes, bufferMinutes, acceptingAppointments }) => {
+      setSchedule(schedule);
+      setDuration(String(sessionDurationMinutes));
+      setBuffer(String(bufferMinutes));
+      setAccepting(acceptingAppointments);
+    });
+  }, []);
+
+  const toggleDay = (dayOfWeek) => {
     setSchedule((current) =>
       current.map((item) =>
-        item.id === id
+        item.dayOfWeek === dayOfWeek
           ? {
               ...item,
               enabled: !item.enabled,
@@ -95,10 +59,10 @@ export default function CounsellorAvailability({
     setSaved(false);
   };
 
-  const updateTime = (id, field, value) => {
+  const updateTime = (dayOfWeek, field, value) => {
     setSchedule((current) =>
       current.map((item) =>
-        item.id === id
+        item.dayOfWeek === dayOfWeek
           ? {
               ...item,
               [field]: value,
@@ -110,7 +74,19 @@ export default function CounsellorAvailability({
     setSaved(false);
   };
 
-  const saveAvailability = () => {
+  const toggleAccepting = async () => {
+    const next = !accepting;
+    setAccepting(next);
+    await apiPatch("/availability/accepting", { acceptingAppointments: next });
+  };
+
+  const saveAvailability = async () => {
+    await apiPut("/availability/rules", {
+      schedule,
+      sessionDurationMinutes: Number(duration) || 50,
+      bufferMinutes: Number(buffer) || 0,
+    });
+
     setSaved(true);
 
     setTimeout(() => {
@@ -230,12 +206,17 @@ export default function CounsellorAvailability({
             </Text>
 
             <View style={styles.userInfo}>
-              <TouchableOpacity>
+              <TouchableOpacity style={{ position: "relative" }}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}
                   color="#607794"
                 />
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -248,7 +229,7 @@ export default function CounsellorAvailability({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -279,13 +260,13 @@ export default function CounsellorAvailability({
               </Text>
             </View>
 
-            <View style={styles.availabilityStatus}>
-              <View style={styles.statusDot} />
+            <TouchableOpacity style={styles.availabilityStatus} onPress={toggleAccepting}>
+              <View style={[styles.statusDot, !accepting && styles.statusDotOff]} />
 
-              <Text style={styles.statusText}>
-                Accepting bookings
+              <Text style={[styles.statusText, !accepting && styles.statusTextOff]}>
+                {accepting ? "Accepting bookings" : "Not accepting bookings"}
               </Text>
-            </View>
+            </TouchableOpacity>
           </View>
 
           {/* WEEKLY SCHEDULE */}
@@ -312,7 +293,7 @@ export default function CounsellorAvailability({
             <View style={styles.scheduleList}>
               {schedule.map((item) => (
                 <View
-                  key={item.id}
+                  key={item.dayOfWeek}
                   style={[
                     styles.dayRow,
                     !item.enabled &&
@@ -323,7 +304,7 @@ export default function CounsellorAvailability({
                     <Switch
                       value={item.enabled}
                       onValueChange={() =>
-                        toggleDay(item.id)
+                        toggleDay(item.dayOfWeek)
                       }
                       trackColor={{
                         false: "#D9E2E8",
@@ -360,7 +341,7 @@ export default function CounsellorAvailability({
                           value={item.start}
                           onChangeText={(value) =>
                             updateTime(
-                              item.id,
+                              item.dayOfWeek,
                               "start",
                               value
                             )
@@ -384,7 +365,7 @@ export default function CounsellorAvailability({
                           value={item.end}
                           onChangeText={(value) =>
                             updateTime(
-                              item.id,
+                              item.dayOfWeek,
                               "end",
                               value
                             )
@@ -755,6 +736,32 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 11,
     color: "#35A86C",
+    fontWeight: "700",
+  },
+
+  statusDotOff: {
+    backgroundColor: "#9AA8B9",
+  },
+
+  statusTextOff: {
+    color: "#70819D",
+  },
+
+  notificationBadge: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: "#7466E8",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  notificationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
     fontWeight: "700",
   },
 

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,16 +8,30 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { statusLabel } from "../../utils/appointmentFormat";
 
 export default function CounsellorAppointmentDetails({
   appointment,
   onBack,
-  onAccept,
-  onDecline,
+  onResponded,
   onMessage,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+
+  const respond = async (action) => {
+    setSubmitting(true);
+    try {
+      await apiPatch(`/appointments/${appointment.id}`, { action });
+      onResponded({ ...appointment, status: statusLabel(action === "accept" ? "confirmed" : "rejected") });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (!appointment) {
     return (
@@ -78,7 +92,7 @@ export default function CounsellorAppointmentDetails({
 
             <View>
               <Text style={styles.headerName}>
-                Dr. Sarah Mensah
+                {user?.name}
               </Text>
 
               <Text style={styles.headerRole}>
@@ -227,9 +241,8 @@ export default function CounsellorAppointmentDetails({
 
           <View style={styles.noteBox}>
             <Text style={styles.noteText}>
-              The student has requested a counselling
-              session and may want to discuss their
-              current academic or personal concerns.
+              {appointment.reason ||
+                "The student didn't add a note when booking this session."}
             </Text>
           </View>
         </View>
@@ -255,7 +268,8 @@ export default function CounsellorAppointmentDetails({
             >
               <TouchableOpacity
                 style={styles.acceptButton}
-                onPress={onAccept}
+                onPress={() => respond("accept")}
+                disabled={submitting}
               >
                 <Ionicons
                   name="checkmark"
@@ -270,7 +284,8 @@ export default function CounsellorAppointmentDetails({
 
               <TouchableOpacity
                 style={styles.declineButton}
-                onPress={onDecline}
+                onPress={() => respond("reject")}
+                disabled={submitting}
               >
                 <Ionicons
                   name="close"

@@ -1,8 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { View, ActivityIndicator } from "react-native";
+
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import LandingScreen from "./screens/auth/landingscreen";
 import LoginScreen from "./screens/auth/LoginScreen";
 import SignupScreen from "./screens/auth/SignupScreen";
+import CounsellorSignupScreen from "./screens/auth/CounsellorSignupScreen";
 import ForgotPasswordScreen from "./screens/auth/ForgotPasswordScreen";
 
 import DashboardScreen from "./screens/student/Dashboard";
@@ -28,94 +32,43 @@ import CounsellorProfile from "./screens/counsellor/CounsellorProfile";
 import CounsellorAppointmentDetails from "./screens/counsellor/CounsellorAppointmentDetails";
 import CounsellorNotifications from "./screens/counsellor/CounsellorNotifications";
 
-export default function App() {
-  const [screen, setScreen] = useState("dashboard");
+function LoadingSplash() {
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F8FCFC" }}>
+      <ActivityIndicator size="large" color="#4CC9C0" />
+    </View>
+  );
+}
+
+function AppShell() {
+  const { user, loading, logout } = useAuth();
+  const [screen, setScreen] = useState(null);
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
-  const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] =
-  useState(null);
-  const [counsellorNotificationCount, setCounsellorNotificationCount] =
-  useState(3);
-  const [studentNotifications, setStudentNotifications] = useState([]);
-  const [appointments, setAppointments] = useState([
-  {
-    id: 1,
-    student: "Ama Owusu",
-    date: "Today",
-    time: "10:00 AM",
-    type: "Individual Counselling",
-    mode: "Video Session",
-    status: "Confirmed",
-  },
-  {
-    id: 2,
-    student: "Kwame Mensah",
-    date: "Today",
-    time: "12:30 PM",
-    type: "Academic Support",
-    mode: "Video Session",
-    status: "Confirmed",
-  },
-  {
-    id: 3,
-    student: "Esi Asante",
-    date: "Tomorrow",
-    time: "9:00 AM",
-    type: "Personal Counselling",
-    mode: "In-Person",
-    status: "Confirmed",
-  },
-  {
-    id: 4,
-    student: "Nana Yaa",
-    date: "Tomorrow",
-    time: "2:00 PM",
-    type: "Academic Support",
-    mode: "Video Session",
-    status: "Pending",
-  },
-]);
+  const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] = useState(null);
 
-  
-  const updateAppointmentStatus = (appointmentId, newStatus) => {
-  setAppointments((currentAppointments) =>
-    currentAppointments.map((appointment) =>
-      appointment.id === appointmentId
-        ? {
-            ...appointment,
-            status: newStatus,
-          }
-        : appointment
-    )
-  );
+  // Only auto-navigate on an actual sign-in/sign-out transition (user id
+  // changes), not on every user object update (e.g. a profile edit calling
+  // setUser) — otherwise editing your profile would bounce you to the
+  // dashboard.
+  const prevUserId = useRef(null);
+  useEffect(() => {
+    if (loading) return;
+    if (user && prevUserId.current !== user.id) {
+      setScreen(user.role === "THERAPIST" ? "counsellor-dashboard" : "dashboard");
+    } else if (!user) {
+      setScreen("landing");
+    }
+    prevUserId.current = user?.id ?? null;
+  }, [loading, user]);
 
-  const appointment = appointments.find(
-    (item) => item.id === appointmentId
-  );
-
-  if (!appointment) return;
-
-  const isConfirmed = newStatus === "Confirmed";
-
-  const newNotification = {
-    id: Date.now(),
-    type: "appointment",
-    title: isConfirmed
-      ? "Appointment Confirmed"
-      : "Appointment Declined",
-    message: isConfirmed
-      ? `Your counselling appointment on ${appointment.date} at ${appointment.time} has been confirmed.`
-      : `Your counselling appointment on ${appointment.date} at ${appointment.time} has been declined.`,
-    time: "Just now",
-    unread: true,
+  const handleLogout = () => {
+    logout();
   };
 
-  setStudentNotifications((currentNotifications) => [
-    newNotification,
-    ...currentNotifications,
-  ]);
-};
-
+  if (loading || screen === null) {
+    return <LoadingSplash />;
+  }
 
   if (screen === "landing") {
     return (
@@ -126,19 +79,18 @@ export default function App() {
     );
   }
 
-  
   if (screen === "login") {
     return (
       <LoginScreen
         onSignup={() => setScreen("signup")}
+        onCounsellorSignup={() => setScreen("counsellor-signup")}
         onHome={() => setScreen("landing")}
         onForgotPassword={() => setScreen("forgotPassword")}
-        onLogin={() => setScreen("dashboard")}
+        onLogin={() => {}}
       />
     );
   }
 
-  
   if (screen === "signup") {
     return (
       <SignupScreen
@@ -148,447 +100,349 @@ export default function App() {
     );
   }
 
+  if (screen === "counsellor-signup") {
+    return (
+      <CounsellorSignupScreen
+        onLogin={() => setScreen("login")}
+        onHome={() => setScreen("landing")}
+      />
+    );
+  }
+
   if (screen === "forgotPassword") {
-  return (
-    <ForgotPasswordScreen
-      onLogin={() => setScreen("login")}
-      onHome={() => setScreen("landing")}
-    />
-  );
-}
+    return (
+      <ForgotPasswordScreen
+        onLogin={() => setScreen("login")}
+        onHome={() => setScreen("landing")}
+      />
+    );
+  }
 
-if (screen === "dashboard") {
-  return (
-    <DashboardScreen
-      onLogout={() => setScreen("login")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onProfile={() => setScreen("profile")}
-      onViewProfile={(therapist) => {
-        setSelectedTherapist(therapist);
-        setScreen("therapist-profile");
-      }}
-      onBookAppointment={(therapist) => {
-        setSelectedTherapist(therapist);
-        setScreen("book-appointment");
-      }}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onSettings={() => setScreen("settings")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "dashboard") {
+    return (
+      <DashboardScreen
+        onLogout={handleLogout}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onProfile={() => setScreen("profile")}
+        onViewProfile={(therapist) => {
+          setSelectedTherapist(therapist);
+          setScreen("therapist-profile");
+        }}
+        onBookAppointment={(therapist) => {
+          setSelectedTherapist(therapist);
+          setScreen("book-appointment");
+        }}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
-if (screen === "therapists") {
-  return (
-    <TherapistsScreen
-      onDashboard={() => setScreen("dashboard")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onViewProfile={(therapist) => {
-        setSelectedTherapist(therapist);
-        setScreen("therapist-profile");
-      }}
-      onBookAppointment={(therapist) => {
-        setSelectedTherapist(therapist);
-        setScreen("book-appointment");
-      }}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onSettings={() => setScreen("settings")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "therapists") {
+    return (
+      <TherapistsScreen
+        onDashboard={() => setScreen("dashboard")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onViewProfile={(therapist) => {
+          setSelectedTherapist(therapist);
+          setScreen("therapist-profile");
+        }}
+        onBookAppointment={(therapist) => {
+          setSelectedTherapist(therapist);
+          setScreen("book-appointment");
+        }}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
-if (screen === "therapist-profile") {
-  return (
-    <TherapistProfile
-      therapist={selectedTherapist}
-      onBack={() => setScreen("therapists")}
-      onBookAppointment={() => {
-        setScreen("book-appointment");
-      }}
-      onMessage={() => {
-        console.log("Message therapist clicked");
-      }}
-    />
-  );
-}
+  if (screen === "therapist-profile") {
+    return (
+      <TherapistProfile
+        therapist={selectedTherapist}
+        onBack={() => setScreen("therapists")}
+        onBookAppointment={() => setScreen("book-appointment")}
+        onMessage={() => setScreen("messages")}
+      />
+    );
+  }
 
-if (screen === "book-appointment") {
-  return (
-    <BookAppointment
-      therapist={selectedTherapist}
-      onBack={() => setScreen("therapist-profile")}
-      onConfirm={(appointment) => {
-  const newAppointment = {
-    ...appointment,
-    status: "confirmed",
-  };
+  if (screen === "book-appointment") {
+    return (
+      <BookAppointment
+        therapist={selectedTherapist}
+        onBack={() => setScreen("therapist-profile")}
+        onConfirm={(appointment) => {
+          setSelectedAppointment(appointment);
+          setScreen("appointment-confirmation");
+        }}
+      />
+    );
+  }
 
-  setAppointments((prev) => [
-    ...prev,
-    newAppointment,
-  ]);
+  if (screen === "appointment-confirmation") {
+    return (
+      <AppointmentConfirmation
+        appointment={selectedAppointment}
+        onViewAppointments={() => setScreen("appointments")}
+        onDashboard={() => setScreen("dashboard")}
+      />
+    );
+  }
 
-  setSelectedAppointment(newAppointment);
-  setScreen("appointment-confirmation");
-}}
-       
-      
-    />
-  );
-}
+  if (screen === "appointments") {
+    return (
+      <Appointments
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onSettings={() => setScreen("settings")}
+      />
+    );
+  }
 
+  if (screen === "messages") {
+    return (
+      <Messages
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onResources={() => setScreen("resources")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onSettings={() => setScreen("settings")}
+      />
+    );
+  }
 
-if (screen === "appointment-confirmation") {
-  return (
-    <AppointmentConfirmation
-      appointment={selectedAppointment}
-      onViewAppointments={() => {
-        setScreen("appointments");
-      }}
-      onDashboard={() => {
-        setScreen("dashboard");
-      }}
-    />
-  );
-}
+  if (screen === "resources") {
+    return (
+      <Resources
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
-if (screen === "appointments") {
-  return (
-    <Appointments
-      appointments={appointments}
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onViewAppointment={(appointment) => {
-        console.log("Appointment selected:", appointment);
-      }}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onSettings={() => setScreen("settings")}
-    />
-  );
-}
+  if (screen === "moodTracker") {
+    return (
+      <MoodTracker
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
-if (screen === "messages") {
-  return (
-    <Messages
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onResources={() => setScreen("resources")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onSettings={() => setScreen("settings")}
-    />
-  );
-}
+  if (screen === "profile") {
+    return (
+      <Profile
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onLogout={handleLogout}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
+  if (screen === "settings") {
+    return (
+      <Settings
+        onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onProfile={() => setScreen("profile")}
+        onLogout={handleLogout}
+        onNotifications={() => setScreen("notifications")}
+      />
+    );
+  }
 
-if (screen === "resources") {
-  return (
-    <Resources
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onSettings={() => setScreen("settings")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "notifications") {
+    return (
+      <Notifications
+        onBack={() => setScreen("dashboard")}
+        onAppointments={() => setScreen("appointments")}
+        onMessages={() => setScreen("messages")}
+      />
+    );
+  }
 
+  if (screen === "counsellor-dashboard") {
+    return (
+      <CounsellorDashboard
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
+        onViewDetails={(appointment) => {
+          setSelectedCounsellorAppointment(appointment);
+          setScreen("counsellor-appointment-details");
+        }}
+      />
+    );
+  }
 
-if (screen === "moodTracker") {
-  return (
-    <MoodTracker
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onSettings={() => setScreen("settings")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "counsellor-appointments") {
+    return (
+      <CounsellorAppointments
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+        onViewDetails={(appointment) => {
+          setSelectedCounsellorAppointment(appointment);
+          setScreen("counsellor-appointment-details");
+        }}
+        onNotifications={() => setScreen("counsellor-notifications")}
+      />
+    );
+  }
 
+  if (screen === "counsellor-students") {
+    return (
+      <CounsellorStudents
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
-if (screen === "profile") {
-  return (
-    <Profile
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onLogout={() => setScreen("login")}
-      onSettings={() => setScreen("settings")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "counsellor-messages") {
+    return (
+      <CounsellorMessages
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
+  if (screen === "counsellor-availability") {
+    return (
+      <CounsellorAvailability
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
-if (screen === "settings") {
-  return (
-    <Settings
-      onDashboard={() => setScreen("dashboard")}
-      onTherapists={() => setScreen("therapists")}
-      onAppointments={() => setScreen("appointments")}
-      onMessages={() => setScreen("messages")}
-      onResources={() => setScreen("resources")}
-      onMoodTracker={() => setScreen("moodTracker")}
-      onProfile={() => setScreen("profile")}
-      onLogout={() => setScreen("login")}
-      onNotifications={() => setScreen("notifications")}
-    />
-  );
-}
+  if (screen === "counsellor-settings") {
+    return (
+      <CounsellorSettings
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
-if (screen === "notifications") {
-  return (
-    <Notifications
-      notifications={studentNotifications}
-      onBack={() => setScreen("dashboard")}
-      onAppointments={() => setScreen("appointments")}
-    />
-  );
-}
+  if (screen === "counsellor-profile") {
+    return (
+      <CounsellorProfile
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
+  if (screen === "counsellor-appointment-details") {
+    return (
+      <CounsellorAppointmentDetails
+        appointment={selectedCounsellorAppointment}
+        onBack={() => setScreen("counsellor-appointments")}
+        onResponded={(updatedAppointment) => {
+          setSelectedCounsellorAppointment(updatedAppointment);
+          setScreen("counsellor-appointments");
+        }}
+        onMessage={() => setScreen("counsellor-messages")}
+      />
+    );
+  }
 
-
-
-
-if (screen === "counsellor-dashboard") {
-  return (
-    <CounsellorDashboard
-      onAppointments={() => setScreen("counsellor-appointments")}
-      onStudents={() => setScreen("counsellor-students")}
-      onMessages={() => setScreen("counsellor-messages")}
-      onAvailability={() => setScreen("counsellor-availability")}
-      onProfile={() => setScreen("counsellor-profile")}
-      onSettings={() => setScreen("counsellor-settings")}
-      onLogout={() => setScreen("login")}
-      onNotifications={() => setScreen("counsellor-notifications")}
-    />
-  );
-}
-
-
-if (screen === "counsellor-appointments") {
-  return (
-    <CounsellorAppointments
-      appointments={appointments}
-      onUpdateStatus={updateAppointmentStatus}
-      onDashboard={() => setScreen("counsellor-dashboard")}
-      onStudents={() => setScreen("counsellor-students")}
-      onMessages={() => setScreen("counsellor-messages")}
-      onAvailability={() => setScreen("counsellor-availability")}
-      onProfile={() => setScreen("counsellor-profile")}
-      onSettings={() => setScreen("counsellor-settings")}
-      onLogout={() => setScreen("login")}
-      onViewDetails={(appointment) => {
-       setSelectedCounsellorAppointment(appointment);
-       setScreen("counsellor-appointment-details");
-      }}
-      onNotifications={() => setScreen("counsellor-notifications")}
-    />
-  );
-}
-
-
-if (screen === "counsellor-students") {
-  return (
-    <CounsellorStudents
-      onDashboard={() => setScreen("counsellor-dashboard")}
-      onAppointments={() => setScreen("counsellor-appointments")}
-      onMessages={() => setScreen("counsellor-messages")}
-      onAvailability={() => setScreen("counsellor-availability")}
-      onProfile={() => setScreen("counsellor-profile")}
-      onSettings={() => setScreen("counsellor-settings")}
-      onLogout={() => setScreen("login")}
-    />
-  );
-}
-
-
-if (screen === "counsellor-messages") {
-  return (
-    <CounsellorMessages
-      onDashboard={() => setScreen("counsellor-dashboard")}
-      onAppointments={() => setScreen("counsellor-appointments")}
-      onStudents={() => setScreen("counsellor-students")}
-      onAvailability={() => setScreen("counsellor-availability")}
-      onProfile={() => setScreen("counsellor-profile")}
-      onSettings={() => setScreen("counsellor-settings")}
-      onLogout={() => setScreen("login")}
-    />
-  );
-}
-
-if (screen === "counsellor-availability") {
-  return (
-    <CounsellorAvailability
-      onDashboard={() =>
-        setScreen("counsellor-dashboard")
-}
-      onAppointments={() =>
-        setScreen("counsellor-appointments")
-      }
-      onStudents={() =>
-        setScreen("counsellor-students")
-      }
-      onMessages={() =>
-        setScreen("counsellor-messages")
-      }
-      onProfile={() =>
-        setScreen("counsellor-profile")
-      }
-      onSettings={() =>
-        setScreen("counsellor-settings")
-      }
-      onLogout={() =>
-        setScreen("login")
-      }
-    />
-  );
-}
-
-
-if (screen === "counsellor-settings") {
-  return (
-    <CounsellorSettings
-      onDashboard={() =>
-        setScreen("counsellor-dashboard")
-      }
-      onAppointments={() =>
-        setScreen("counsellor-appointments")
-      }
-      onStudents={() =>
-        setScreen("counsellor-students")
-      }
-      onMessages={() =>
-        setScreen("counsellor-messages")
-      }
-      onAvailability={() =>
-        setScreen("counsellor-availability")
-      }
-      onProfile={() =>
-        setScreen("counsellor-profile")
-      }
-      onLogout={() =>
-        setScreen("login")
-      }
-    />
-  );
-}
-
-if (screen === "counsellor-profile") {
-  return (
-    <CounsellorProfile
-      onDashboard={() =>
-        setScreen("counsellor-dashboard")
-      }
-      onAppointments={() =>
-        setScreen("counsellor-appointments")
-      }
-      onStudents={() =>
-        setScreen("counsellor-students")
-      }
-      onMessages={() =>
-        setScreen("counsellor-messages")
-      }
-      onAvailability={() =>
-        setScreen("counsellor-availability")
-      }
-      onSettings={() =>
-        setScreen("counsellor-settings")
-      }
-      onLogout={() =>
-        setScreen("login")
-      }
-    />
-  );
-}
-
-if (screen === "counsellor-appointment-details") {
-  return (
-    <CounsellorAppointmentDetails
-      appointment={selectedCounsellorAppointment}
-
-      onBack={() =>
-        setScreen("counsellor-appointments")
-      }
-
-      onAccept={() => {
-        updateAppointmentStatus(
-          selectedCounsellorAppointment.id,
-          "Confirmed"
-        );
-
-        setSelectedCounsellorAppointment({
-          ...selectedCounsellorAppointment,
-          status: "Confirmed",
-        });
-
-        setScreen("counsellor-appointments");
-      }}
-
-      onDecline={() => {
-        updateAppointmentStatus(
-          selectedCounsellorAppointment.id,
-          "Declined"
-        );
-
-        setSelectedCounsellorAppointment({
-          ...selectedCounsellorAppointment,
-          status: "Declined",
-        });
-
-        setScreen("counsellor-appointments");
-      }}
-
-      onMessage={() => {
-        setScreen("counsellor-messages");
-      }}
-    />
-  );
-}
-
-
-if (screen === "counsellor-notifications") {
-  return (
-    <CounsellorNotifications
-      onBack={() => setScreen("counsellor-dashboard")}
-
-      onAppointments={() =>
-        setScreen("counsellor-appointments")
-      }
-
-      onMessages={() =>
-        setScreen("counsellor-messages")
-      }
-    />
-  );
-}
-
+  if (screen === "counsellor-notifications") {
+    return (
+      <CounsellorNotifications
+        onBack={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onMessages={() => setScreen("counsellor-messages")}
+      />
+    );
+  }
 
   return null;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
 }

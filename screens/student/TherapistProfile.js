@@ -8,6 +8,8 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
 export default function TherapistProfile({
   therapist,
@@ -15,6 +17,8 @@ export default function TherapistProfile({
   onBookAppointment,
   onMessage,
 }) {
+  const { user } = useAuth();
+  const unreadCount = useUnreadMessageCount();
   // Safety check in case no therapist was selected
   if (!therapist) {
     return (
@@ -124,11 +128,13 @@ export default function TherapistProfile({
               Messages
             </Text>
 
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                3
-              </Text>
-            </View>
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           {/* Resources */}
@@ -245,7 +251,7 @@ export default function TherapistProfile({
 
             <View>
               <Text style={styles.profileName}>
-                Ama Owusu
+                {user?.name}
               </Text>
 
               <Text style={styles.profileRole}>
@@ -264,21 +270,13 @@ export default function TherapistProfile({
 
           <View style={styles.photoContainer}>
 
-            {therapist.image ? (
-              <Image
-                source={therapist.image}
-                style={styles.therapistImage}
-                resizeMode="cover"
-              />
-            ) : (
-              <Ionicons
-                name="person"
-                size={90}
-                color="#4CC9C0"
-              />
-            )}
+            <Image
+              source={require("../../assets/images/hero.png")}
+              style={styles.therapistImage}
+              resizeMode="cover"
+            />
 
-            <View style={styles.onlineIndicator} />
+            {therapist.acceptingAppointments && <View style={styles.onlineIndicator} />}
 
           </View>
 
@@ -304,35 +302,16 @@ export default function TherapistProfile({
             </Text>
 
 
-            <View style={styles.ratingRow}>
-
-              <Ionicons
-                name="star"
-                size={18}
-                color="#F6B73C"
-              />
-
-              <Text style={styles.rating}>
-                {therapist.rating}
-              </Text>
-
-              <Text style={styles.reviews}>
-                ({therapist.reviews})
-              </Text>
-
-            </View>
-
-
             <View style={styles.locationRow}>
 
               <Ionicons
-                name="location-outline"
+                name={therapist.acceptingAppointments ? "checkmark-circle" : "close-circle-outline"}
                 size={18}
-                color="#718096"
+                color={therapist.acceptingAppointments ? "#32B8B0" : "#9AA7B8"}
               />
 
               <Text style={styles.locationText}>
-                Accra, Ghana
+                {therapist.acceptingAppointments ? "Accepting new appointments" : "Not currently accepting"}
               </Text>
 
             </View>
@@ -395,16 +374,8 @@ export default function TherapistProfile({
               </Text>
 
               <Text style={styles.description}>
-                {therapist.name} is a compassionate mental health
-                professional dedicated to helping students navigate
-                academic pressure, personal challenges and emotional
-                wellbeing.
-              </Text>
-
-              <Text style={styles.description}>
-                Their approach focuses on creating a safe,
-                supportive and confidential environment where
-                students can openly discuss their concerns.
+                {therapist.bio ||
+                  `${therapist.name} is a compassionate mental health professional dedicated to helping students navigate academic pressure, personal challenges and emotional wellbeing.`}
               </Text>
 
             </View>
@@ -420,7 +391,7 @@ export default function TherapistProfile({
 
               <View style={styles.specialties}>
 
-                {therapist.specialty.map(
+                {therapist.specializations.map(
                   (specialty, index) => (
                     <View
                       key={index}
@@ -446,46 +417,24 @@ export default function TherapistProfile({
                 Qualifications
               </Text>
 
-              <View style={styles.infoRow}>
-
-                <Ionicons
-                  name="school-outline"
-                  size={22}
-                  color="#4CC9C0"
-                />
-
-                <View style={styles.infoText}>
-                  <Text style={styles.infoTitle}>
-                    Master's Degree
-                  </Text>
-
-                  <Text style={styles.infoSubtitle}>
-                    Clinical Psychology
-                  </Text>
-                </View>
-
-              </View>
-
-
-              <View style={styles.infoRow}>
-
-                <Ionicons
-                  name="ribbon-outline"
-                  size={22}
-                  color="#4CC9C0"
-                />
-
-                <View style={styles.infoText}>
-                  <Text style={styles.infoTitle}>
-                    Licensed Professional
-                  </Text>
-
-                  <Text style={styles.infoSubtitle}>
-                    Certified Mental Health Professional
-                  </Text>
-                </View>
-
-              </View>
+              {therapist.qualifications.length === 0 ? (
+                <Text style={styles.description}>No qualifications listed yet.</Text>
+              ) : (
+                therapist.qualifications.map((qualification, index) => (
+                  <View style={styles.infoRow} key={index}>
+                    <Ionicons
+                      name="ribbon-outline"
+                      size={22}
+                      color="#4CC9C0"
+                    />
+                    <View style={styles.infoText}>
+                      <Text style={styles.infoTitle}>
+                        {qualification}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
 
             </View>
 
@@ -507,59 +456,22 @@ export default function TherapistProfile({
               <View style={styles.availabilityBox}>
 
                 <Ionicons
-                  name="checkmark-circle"
+                  name={therapist.acceptingAppointments ? "checkmark-circle" : "close-circle-outline"}
                   size={22}
-                  color="#32B8B0"
+                  color={therapist.acceptingAppointments ? "#32B8B0" : "#9AA7B8"}
                 />
 
                 <View style={styles.infoText}>
 
                   <Text style={styles.infoTitle}>
-                    {therapist.availability}
+                    {therapist.acceptingAppointments ? "Accepting new appointments" : "Not currently accepting"}
                   </Text>
 
                   <Text style={styles.infoSubtitle}>
-                    Next available session
+                    See open times on the booking page
                   </Text>
 
                 </View>
-
-              </View>
-
-
-              <View style={styles.scheduleRow}>
-
-                <Text style={styles.day}>
-                  Monday
-                </Text>
-
-                <Text style={styles.time}>
-                  9:00 AM - 4:00 PM
-                </Text>
-
-              </View>
-
-              <View style={styles.scheduleRow}>
-
-                <Text style={styles.day}>
-                  Wednesday
-                </Text>
-
-                <Text style={styles.time}>
-                  10:00 AM - 5:00 PM
-                </Text>
-
-              </View>
-
-              <View style={styles.scheduleRow}>
-
-                <Text style={styles.day}>
-                  Friday
-                </Text>
-
-                <Text style={styles.time}>
-                  9:00 AM - 2:00 PM
-                </Text>
 
               </View>
 

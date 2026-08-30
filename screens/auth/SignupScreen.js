@@ -7,45 +7,67 @@ import {
   StyleSheet,
   Image,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../context/AuthContext";
+import { SECURITY_QUESTIONS } from "../../constants/securityQuestions";
 
 export default function SignupScreen({ onLogin, onHome }) {
+  const { signup } = useAuth();
   const [fullName, setFullName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
-  const [studentId, setStudentId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [securityQuestion, setSecurityQuestion] = useState(SECURITY_QUESTIONS[0]);
+  const [securityAnswer, setSecurityAnswer] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSignup = () => {
-    if (
-      !fullName ||
-      !studentEmail ||
-      !studentId ||
-      !password ||
-      !confirmPassword
-    ) {
-      alert("Please complete all fields.");
+  const handleSignup = async () => {
+    if (!fullName || !studentEmail || !password || !confirmPassword || !securityAnswer) {
+      setError("Please complete all fields.");
       return;
     }
 
     if (password !== confirmPassword) {
-      alert("Passwords do not match.");
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
     if (!acceptedTerms) {
-      alert("Please agree to the Terms of Service and Privacy Policy.");
+      setError("Please agree to the Terms of Service and Privacy Policy.");
       return;
     }
 
-    alert("Account created successfully!");
+    setError("");
+    setSubmitting(true);
+    try {
+      await signup({
+        name: fullName,
+        email: studentEmail,
+        password,
+        role: "STUDENT",
+        securityQuestion,
+        securityAnswer,
+      });
+      onLogin();
+    } catch (e) {
+      setError(e.message || "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -120,26 +142,6 @@ export default function SignupScreen({ onLogin, onHome }) {
         />
       </View>
 
-      {/* Student ID */}
-      <Text style={styles.label}>Student ID</Text>
-
-      <View style={styles.inputContainer}>
-        <Ionicons
-          name="card-outline"
-          size={22}
-          color="#94A3B8"
-          style={styles.inputIcon}
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your student ID"
-          placeholderTextColor="#94A3B8"
-          value={studentId}
-          onChangeText={setStudentId}
-        />
-      </View>
-
       {/* Password */}
       <Text style={styles.label}>Password</Text>
 
@@ -208,6 +210,45 @@ export default function SignupScreen({ onLogin, onHome }) {
         </TouchableOpacity>
       </View>
 
+      {/* Security question — used later for password reset instead of email */}
+      <Text style={styles.label}>Security Question</Text>
+
+      <View style={styles.questionList}>
+        {SECURITY_QUESTIONS.map((question) => (
+          <TouchableOpacity
+            key={question}
+            style={styles.questionRow}
+            onPress={() => setSecurityQuestion(question)}
+          >
+            <View style={[styles.radio, securityQuestion === question && styles.radioActive]}>
+              {securityQuestion === question && <View style={styles.radioDot} />}
+            </View>
+            <Text style={styles.questionText}>{question}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={styles.label}>Your Answer</Text>
+
+      <View style={styles.inputContainer}>
+        <Ionicons
+          name="help-circle-outline"
+          size={22}
+          color="#94A3B8"
+          style={styles.inputIcon}
+        />
+
+        <TextInput
+          style={styles.input}
+          placeholder="Answer to your security question"
+          placeholderTextColor="#94A3B8"
+          value={securityAnswer}
+          onChangeText={setSecurityAnswer}
+        />
+      </View>
+
+      {!!error && <Text style={styles.errorText}>{error}</Text>}
+
       {/* Terms */}
       <TouchableOpacity
         style={styles.termsRow}
@@ -238,18 +279,25 @@ export default function SignupScreen({ onLogin, onHome }) {
 
       {/* Create Account Button */}
       <TouchableOpacity
-        style={styles.signupButton}
+        style={[styles.signupButton, submitting && styles.signupButtonDisabled]}
         onPress={handleSignup}
+        disabled={submitting}
       >
-        <Text style={styles.signupButtonText}>
-          Create Account
-        </Text>
+        {submitting ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <>
+            <Text style={styles.signupButtonText}>
+              Create Account
+            </Text>
 
-        <Ionicons
-          name="arrow-forward"
-          size={23}
-          color="#FFFFFF"
-        />
+            <Ionicons
+              name="arrow-forward"
+              size={23}
+              color="#FFFFFF"
+            />
+          </>
+        )}
       </TouchableOpacity>
 
       {/* Login Link */}
@@ -393,6 +441,58 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "700",
     marginRight: 12,
+  },
+
+  signupButtonDisabled: {
+    opacity: 0.7,
+  },
+
+  errorText: {
+    width: "100%",
+    maxWidth: 440,
+    color: "#DC2626",
+    fontSize: 13,
+    marginTop: 12,
+    textAlign: "center",
+  },
+
+  questionList: {
+    width: "100%",
+    maxWidth: 440,
+  },
+
+  questionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    marginRight: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  radioActive: {
+    borderColor: "#4CC9C0",
+  },
+
+  radioDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: "#4CC9C0",
+  },
+
+  questionText: {
+    fontSize: 14,
+    color: "#19345D",
+    flex: 1,
   },
 
   loginContainer: {

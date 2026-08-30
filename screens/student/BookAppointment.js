@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,68 +7,73 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPost } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
+import { toStudentView } from "../../utils/appointmentFormat";
 
 export default function BookAppointment({
   therapist,
   onBack,
   onConfirm,
 }) {
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [selectedTime, setSelectedTime] = useState(null);
+  const { user } = useAuth();
+  const unreadCount = useUnreadMessageCount();
+  const [slots, setSlots] = useState([]);
+  const [selectedDateKey, setSelectedDateKey] = useState(null);
+  const [selectedSlotId, setSelectedSlotId] = useState(null);
   const [sessionType, setSessionType] = useState("Video Session");
   const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const dates = [
-    {
-      day: "MON",
-      date: "17",
-      month: "Aug",
-    },
-    {
-      day: "TUE",
-      date: "18",
-      month: "Aug",
-    },
-    {
-      day: "WED",
-      date: "19",
-      month: "Aug",
-    },
-    {
-      day: "THU",
-      date: "20",
-      month: "Aug",
-    },
-    {
-      day: "FRI",
-      date: "21",
-      month: "Aug",
-    },
-  ];
+  useEffect(() => {
+    if (!therapist?.id) return;
+    apiGet(`/availability/slots?therapistId=${therapist.id}`)
+      .then(({ slots }) => setSlots(slots))
+      .catch(() => {});
+  }, [therapist]);
 
-  const times = [
-    "9:00 AM",
-    "10:00 AM",
-    "11:30 AM",
-    "1:00 PM",
-    "2:00 PM",
-    "3:30 PM",
-  ];
-
-  const handleConfirm = () => {
-    if (!selectedDate || !selectedTime) {
-      return;
-    }
-
-    onConfirm({
-      therapist,
-      date: selectedDate,
-      time: selectedTime,
-      sessionType,
-      reason,
+  const dateGroups = useMemo(() => {
+    const map = new Map();
+    slots.forEach((slot) => {
+      const d = new Date(slot.startTime);
+      const key = d.toDateString();
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          day: d.toLocaleDateString(undefined, { weekday: "short" }).toUpperCase(),
+          date: String(d.getDate()),
+          month: d.toLocaleDateString(undefined, { month: "short" }),
+          slots: [],
+        });
+      }
+      map.get(key).slots.push(slot);
     });
+    return [...map.values()].slice(0, 7);
+  }, [slots]);
+
+  const timesForSelectedDate = useMemo(() => {
+    return dateGroups.find((g) => g.key === selectedDateKey)?.slots || [];
+  }, [dateGroups, selectedDateKey]);
+
+  const selectedSlot = slots.find((s) => s.id === selectedSlotId);
+
+  const handleConfirm = async () => {
+    if (!selectedSlotId) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const { appointment } = await apiPost("/appointments", { slotId: selectedSlotId, sessionType, reason });
+      onConfirm(toStudentView(appointment));
+    } catch (e) {
+      setError(e.message || "That time is no longer available — please pick another.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -142,11 +147,13 @@ export default function BookAppointment({
               Messages
             </Text>
 
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                3
-              </Text>
-            </View>
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navItem}>
@@ -251,7 +258,7 @@ export default function BookAppointment({
 
             <View>
               <Text style={styles.profileName}>
-                Ama Owusu
+                {user?.name}
               </Text>
 
               <Text style={styles.profileRole}>
@@ -354,21 +361,28 @@ export default function BookAppointment({
 
           <View style={styles.dateContainer}>
 
-            {dates.map((item, index) => {
+            {dateGroups.length === 0 && (
+              <Text style={styles.noSlotsText}>
+                No upcoming availability from this counsellor right now.
+              </Text>
+            )}
+
+            {dateGroups.map((item) => {
 
               const isSelected =
-                selectedDate === item.date;
+                selectedDateKey === item.key;
 
               return (
                 <TouchableOpacity
-                  key={index}
+                  key={item.key}
                   style={[
                     styles.dateCard,
                     isSelected && styles.selectedDate,
                   ]}
-                  onPress={() =>
-                    setSelectedDate(item.date)
-                  }
+                  onPress={() => {
+                    setSelectedDateKey(item.key);
+                    setSelectedSlotId(null);
+                  }}
                 >
 
                   <Text
@@ -417,21 +431,27 @@ export default function BookAppointment({
 
           <View style={styles.timeContainer}>
 
-            {times.map((time, index) => {
+            {selectedDateKey && timesForSelectedDate.length === 0 && (
+              <Text style={styles.noSlotsText}>No times left on this day.</Text>
+            )}
+
+            {timesForSelectedDate.map((slot) => {
 
               const isSelected =
-                selectedTime === time;
+                selectedSlotId === slot.id;
+              const label = new Date(slot.startTime).toLocaleTimeString(undefined, {
+                hour: "numeric",
+                minute: "2-digit",
+              });
 
               return (
                 <TouchableOpacity
-                  key={index}
+                  key={slot.id}
                   style={[
                     styles.timeButton,
                     isSelected && styles.selectedTime,
                   ]}
-                  onPress={() =>
-                    setSelectedTime(time)
-                  }
+                  onPress={() => setSelectedSlotId(slot.id)}
                 >
 
                   <Ionicons
@@ -450,7 +470,7 @@ export default function BookAppointment({
                       isSelected && styles.selectedText,
                     ]}
                   >
-                    {time}
+                    {label}
                   </Text>
 
                 </TouchableOpacity>
@@ -620,8 +640,8 @@ export default function BookAppointment({
             </Text>
 
             <Text style={styles.summaryValue}>
-              {selectedDate
-                ? `${selectedDate} Aug 2026`
+              {selectedSlot
+                ? new Date(selectedSlot.startTime).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
                 : "Not selected"}
             </Text>
 
@@ -640,7 +660,9 @@ export default function BookAppointment({
             </Text>
 
             <Text style={styles.summaryValue}>
-              {selectedTime || "Not selected"}
+              {selectedSlot
+                ? new Date(selectedSlot.startTime).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+                : "Not selected"}
             </Text>
 
           </View>
@@ -664,25 +686,33 @@ export default function BookAppointment({
           </View>
 
 
+          {!!error && <Text style={styles.errorText}>{error}</Text>}
+
           <TouchableOpacity
             style={[
               styles.confirmButton,
-              (!selectedDate || !selectedTime) &&
+              (!selectedSlotId || submitting) &&
                 styles.disabledButton,
             ]}
-            disabled={!selectedDate || !selectedTime}
+            disabled={!selectedSlotId || submitting}
             onPress={handleConfirm}
           >
 
-            <Text style={styles.confirmText}>
-              Confirm Appointment
-            </Text>
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <>
+                <Text style={styles.confirmText}>
+                  Confirm Appointment
+                </Text>
 
-            <Ionicons
-              name="arrow-forward"
-              size={19}
-              color="#FFFFFF"
-            />
+                <Ionicons
+                  name="arrow-forward"
+                  size={19}
+                  color="#FFFFFF"
+                />
+              </>
+            )}
 
           </TouchableOpacity>
 
@@ -1136,6 +1166,18 @@ const styles = StyleSheet.create({
 
   disabledButton: {
     backgroundColor: "#B8DCD9",
+  },
+
+  noSlotsText: {
+    color: "#9AA7B8",
+    fontSize: 13,
+  },
+
+  errorText: {
+    color: "#E45B5B",
+    fontSize: 13,
+    marginBottom: 12,
+    textAlign: "center",
   },
 
   confirmText: {

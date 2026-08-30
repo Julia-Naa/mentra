@@ -8,6 +8,7 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
 export default function AppointmentConfirmation({
   appointment,
@@ -15,6 +16,7 @@ export default function AppointmentConfirmation({
   onDashboard,
 }) {
   const therapist = appointment?.therapist;
+  const unreadCount = useUnreadMessageCount();
 
   return (
     <View style={styles.container}>
@@ -84,11 +86,13 @@ export default function AppointmentConfirmation({
               Messages
             </Text>
 
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                3
-              </Text>
-            </View>
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navItem}>
@@ -301,9 +305,7 @@ export default function AppointmentConfirmation({
                 </Text>
 
                 <Text style={styles.detailValue}>
-                  {appointment?.date
-                    ? `${appointment.date} August 2026`
-                    : "Date not selected"}
+                  {appointment?.date || "Date not selected"}
                 </Text>
               </View>
 

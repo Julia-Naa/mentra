@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -9,7 +9,10 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import MoodTracker from "./MoodTracker";
+import { apiGet } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
 export default function Therapists({
   onDashboard,
@@ -24,45 +27,22 @@ export default function Therapists({
   onSettings,
   onNotifications,
 }) {
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
+  const unreadMessageCount = useUnreadMessageCount();
   const [search, setSearch] = useState("");
+  const [therapists, setTherapists] = useState([]);
 
-  const therapists = [
-    {
-      id: 1,
-      name: "Dr. Kofi Asare",
-      title: "Licensed Counsellor",
-      rating: "4.9",
-      reviews: "48 reviews",
-      specialty: ["Anxiety", "Stress", "Academic Pressure"],
-      availability: "Available Today",
-      image: require("../../assets/images/hero.png"),
-    },
-    {
-      id: 2,
-      name: "Dr. Efua Darko",
-      title: "Clinical Psychologist",
-      rating: "4.8",
-      reviews: "36 reviews",
-      specialty: ["Depression", "Relationships", "Self-Esteem"],
-      availability: "Available Tomorrow",
-      image: require("../../assets/images/hero.png"),
-    },
-    {
-      id: 3,
-      name: "Dr. Ama Serwaa",
-      title: "Student Counsellor",
-      rating: "4.9",
-      reviews: "52 reviews",
-      specialty: ["Academic Stress", "Anxiety", "Personal Growth"],
-      availability: "Available Today",
-      image: require("../../assets/images/hero.png"),
-    },
-  ];
+  useEffect(() => {
+    apiGet("/therapists")
+      .then(({ therapists }) => setTherapists(therapists))
+      .catch(() => {});
+  }, []);
 
   const filteredTherapists = therapists.filter((therapist) =>
     therapist.name.toLowerCase().includes(search.toLowerCase()) ||
-    therapist.title.toLowerCase().includes(search.toLowerCase()) ||
-    therapist.specialty.some((item) =>
+    (therapist.title || "").toLowerCase().includes(search.toLowerCase()) ||
+    therapist.specializations.some((item) =>
       item.toLowerCase().includes(search.toLowerCase())
     )
   );
@@ -155,11 +135,13 @@ export default function Therapists({
               Messages
             </Text>
 
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                3
-              </Text>
-            </View>
+            {unreadMessageCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadMessageCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           {/* Resources */}
@@ -303,11 +285,13 @@ export default function Therapists({
                 color="#718096"
               />
 
-              <View style={styles.notificationBadge}>
-                <Text style={styles.notificationBadgeText}>
-                  2
-                </Text>
-              </View>
+              {unreadCount > 0 && (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationBadgeText}>
+                    {unreadCount}
+                  </Text>
+                </View>
+              )}
 
             </TouchableOpacity>
 
@@ -327,7 +311,7 @@ export default function Therapists({
               <View>
 
                 <Text style={styles.profileName}>
-                  Ama Owusu
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.profileRole}>
@@ -446,12 +430,12 @@ export default function Therapists({
               <View style={styles.imageContainer}>
 
                 <Image
-                  source={therapist.image}
+                  source={require("../../assets/images/hero.png")}
                   style={styles.therapistImage}
                   resizeMode="cover"
                 />
 
-                <View style={styles.onlineDot} />
+                {therapist.acceptingAppointments && <View style={styles.onlineDot} />}
 
               </View>
 
@@ -469,32 +453,11 @@ export default function Therapists({
                 </Text>
 
 
-                {/* Rating */}
-
-                <View style={styles.ratingRow}>
-
-                  <Ionicons
-                    name="star"
-                    size={17}
-                    color="#F6B73C"
-                  />
-
-                  <Text style={styles.rating}>
-                    {therapist.rating}
-                  </Text>
-
-                  <Text style={styles.reviews}>
-                    ({therapist.reviews})
-                  </Text>
-
-                </View>
-
-
                 {/* Specializations */}
 
                 <View style={styles.specialties}>
 
-                  {therapist.specialty.map(
+                  {therapist.specializations.map(
                     (specialty, index) => (
 
                       <View
@@ -519,13 +482,13 @@ export default function Therapists({
                 <View style={styles.availabilityRow}>
 
                   <Ionicons
-                    name="checkmark-circle"
+                    name={therapist.acceptingAppointments ? "checkmark-circle" : "close-circle-outline"}
                     size={18}
-                    color="#32B8B0"
+                    color={therapist.acceptingAppointments ? "#32B8B0" : "#9AA7B8"}
                   />
 
                   <Text style={styles.availabilityText}>
-                    {therapist.availability}
+                    {therapist.acceptingAppointments ? "Accepting new appointments" : "Not currently accepting"}
                   </Text>
 
                 </View>

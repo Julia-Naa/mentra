@@ -1,4 +1,4 @@
-import React, { useMemo, useState,useEffect } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,22 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPost } from "../../api/client";
+import { onMessage } from "../../api/socket";
+import { useAuth } from "../../context/AuthContext";
+
+function initialsFor(name) {
+  return (name || "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
+function formatTime(iso) {
+  return iso ? new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+}
 
 export default function CounsellorMessages({
   onDashboard,
@@ -22,174 +38,58 @@ export default function CounsellorMessages({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
 
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [students, setStudents] = useState([]);
 
-  const [students, setStudents] = useState([
-    {
-      id: 1,
-      name: "Ama Owusu",
-      programme: "BSc Information Technology",
-      online: true,
-      unread: 2,
-      lastMessage: "Thank you for today's session.",
-      time: "10:42 AM",
-      initials: "AO",
-      messages: [
-        {
-          id: 1,
-          sender: "student",
-          text: "Good morning. I wanted to ask if we could move our session to tomorrow.",
-          time: "10:21 AM",
-        },
-        {
-          id: 2,
-          sender: "counsellor",
-          text: "Good morning, Ama. Yes, tomorrow works for me. What time would be convenient for you?",
-          time: "10:28 AM",
-        },
-        {
-          id: 3,
-          sender: "student",
-          text: "10:00 AM would be perfect.",
-          time: "10:35 AM",
-        },
-        {
-          id: 4,
-          sender: "student",
-          text: "Thank you for today's session.",
-          time: "10:42 AM",
-        },
-      ],
-    },
+  const toUiMessage = useCallback(
+    (msg) => ({
+      id: msg.id,
+      sender: msg.senderId === user?.id ? "counsellor" : "student",
+      text: msg.content,
+      time: formatTime(msg.createdAt),
+    }),
+    [user]
+  );
 
-    {
-      id: 2,
-      name: "Kwame Mensah",
-      programme: "BSc Computer Science",
-      online: true,
-      unread: 0,
-      lastMessage: "I'll see you tomorrow.",
-      time: "Yesterday",
-      initials: "KM",
-      messages: [
-        {
-          id: 1,
-          sender: "counsellor",
-          text: "Hi Kwame, how have you been feeling since our last session?",
-          time: "Yesterday",
-        },
-        {
-          id: 2,
-          sender: "student",
-          text: "I've been feeling much better.",
-          time: "Yesterday",
-        },
-        {
-          id: 3,
-          sender: "student",
-          text: "I'll see you tomorrow.",
-          time: "Yesterday",
-        },
-      ],
-    },
+  const loadConversations = useCallback(() => {
+    apiGet("/messages/conversations").then(({ conversations }) => {
+      setStudents((current) =>
+        conversations.map((c) => {
+          const existing = current.find((s) => s.id === c.id);
+          return {
+            id: c.id,
+            name: c.name,
+            programme: c.title || "",
+            online: c.online,
+            unread: c.unread,
+            lastMessage: c.lastMessage || "No messages yet",
+            time: formatTime(c.lastMessageAt),
+            initials: initialsFor(c.name),
+            messages: existing?.messages || [],
+          };
+        })
+      );
+    });
+  }, []);
 
-    {
-      id: 3,
-      name: "Esi Asante",
-      programme: "BSc Psychology",
-      online: false,
-      unread: 1,
-      lastMessage: "I appreciate your help.",
-      time: "Monday",
-      initials: "EA",
-      messages: [
-        {
-          id: 1,
-          sender: "student",
-          text: "I wanted to thank you for helping me through everything.",
-          time: "Monday",
-        },
-        {
-          id: 2,
-          sender: "counsellor",
-          text: "You're welcome, Esi. Remember that you can reach out whenever you need support.",
-          time: "Monday",
-        },
-        {
-          id: 3,
-          sender: "student",
-          text: "I appreciate your help.",
-          time: "Monday",
-        },
-      ],
-    },
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
 
-    {
-      id: 4,
-      name: "Adwoa Boateng",
-      programme: "BSc Economics",
-      online: false,
-      unread: 0,
-      lastMessage: "See you next week.",
-      time: "Sunday",
-      initials: "AB",
-      messages: [
-        {
-          id: 1,
-          sender: "counsellor",
-          text: "How are things going with your study schedule?",
-          time: "Sunday",
-        },
-        {
-          id: 2,
-          sender: "student",
-          text: "It's getting better. I'm trying to follow the plan we discussed.",
-          time: "Sunday",
-        },
-        {
-          id: 3,
-          sender: "counsellor",
-          text: "That's great progress. Keep going one step at a time.",
-          time: "Sunday",
-        },
-      ],
-    },
-
-    {
-      id: 5,
-      name: "Mavis Asare",
-      programme: "BSc Political Science",
-      online: true,
-      unread: 0,
-      lastMessage: "That sounds good.",
-      time: "Saturday",
-      initials: "MA",
-      messages: [
-        {
-          id: 1,
-          sender: "student",
-          text: "Can we discuss my upcoming exams during our next appointment?",
-          time: "Saturday",
-        },
-        {
-          id: 2,
-          sender: "counsellor",
-          text: "Of course. We can talk through some strategies that may help.",
-          time: "Saturday",
-        },
-        {
-          id: 3,
-          sender: "student",
-          text: "That sounds good.",
-          time: "Saturday",
-        },
-      ],
-    },
-  ]);
+  useEffect(() => {
+    return onMessage((msg) => {
+      loadConversations();
+      setSelectedStudent((current) => {
+        if (!current || (msg.senderId !== current.id && msg.receiverId !== current.id)) return current;
+        return { ...current, messages: [...current.messages, toUiMessage(msg)] };
+      });
+    });
+  }, [loadConversations, toUiMessage]);
 
   const filteredStudents = useMemo(() => {
     return students.filter((student) => {
@@ -204,36 +104,34 @@ export default function CounsellorMessages({
 
   const openConversation = (student) => {
     setSelectedStudent(student);
-     setSidebarOpen(false);
+    setSidebarOpen(false);
 
-    setStudents((current) =>
-      current.map((item) =>
-        item.id === student.id
-          ? { ...item, unread: 0 }
-          : item
-      )
-    );
+    setStudents((current) => current.map((item) => (item.id === student.id ? { ...item, unread: 0 } : item)));
+
+    apiGet(`/messages?with=${student.id}`).then(({ messages }) => {
+      const mapped = messages.map(toUiMessage);
+      setSelectedStudent((current) => (current && current.id === student.id ? { ...current, messages: mapped } : current));
+      setStudents((current) => current.map((item) => (item.id === student.id ? { ...item, messages: mapped } : item)));
+    });
   };
 
-  const sendMessage = () => {
-    if (!message.trim() || !selectedStudent) {
+  const sendMessage = async () => {
+    const content = message.trim();
+    if (!content || !selectedStudent) {
       return;
     }
+    setMessage("");
 
-    const newMessage = {
-      id: Date.now(),
-      sender: "counsellor",
-      text: message.trim(),
-      time: "Now",
-    };
+    const { message: sent } = await apiPost("/messages", { receiverId: selectedStudent.id, content });
+    const newMessage = toUiMessage(sent);
 
     setStudents((current) =>
       current.map((student) =>
         student.id === selectedStudent.id
           ? {
               ...student,
-              lastMessage: message.trim(),
-              time: "Now",
+              lastMessage: content,
+              time: formatTime(sent.createdAt),
               messages: [...student.messages, newMessage],
             }
           : student
@@ -243,11 +141,9 @@ export default function CounsellorMessages({
     setSelectedStudent((current) => ({
       ...current,
       messages: [...current.messages, newMessage],
-      lastMessage: message.trim(),
-      time: "Now",
+      lastMessage: content,
+      time: formatTime(sent.createdAt),
     }));
-
-    setMessage("");
   };
 
   const goBackToList = () => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,19 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
+
+function formatDate(iso) {
+  return iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null;
+}
+
+function formatDateTime(iso) {
+  return iso
+    ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : null;
+}
 
 export default function CounsellorStudents({
   onDashboard,
@@ -22,82 +35,16 @@ export default function CounsellorStudents({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [students, setStudents] = useState([]);
 
-  const [students] = useState([
-    {
-      id: 1,
-      name: "Ama Owusu",
-      programme: "BSc Information Technology",
-      year: "Level 300",
-      status: "Active",
-      lastSession: "Aug 20, 2026",
-      nextAppointment: "Today, 10:00 AM",
-      sessions: 6,
-    },
-    {
-      id: 2,
-      name: "Kwame Mensah",
-      programme: "BSc Computer Science",
-      year: "Level 200",
-      status: "Active",
-      lastSession: "Aug 18, 2026",
-      nextAppointment: "Today, 12:30 PM",
-      sessions: 4,
-    },
-    {
-      id: 3,
-      name: "Esi Asante",
-      programme: "BSc Psychology",
-      year: "Level 400",
-      status: "Active",
-      lastSession: "Aug 16, 2026",
-      nextAppointment: "Today, 3:00 PM",
-      sessions: 8,
-    },
-    {
-      id: 4,
-      name: "Nana Yaa",
-      programme: "BSc Business Administration",
-      year: "Level 100",
-      status: "Pending",
-      lastSession: "Not yet",
-      nextAppointment: "Today, 4:30 PM",
-      sessions: 0,
-    },
-    {
-      id: 5,
-      name: "Adwoa Boateng",
-      programme: "BSc Economics",
-      year: "Level 300",
-      status: "Active",
-      lastSession: "Aug 15, 2026",
-      nextAppointment: "Tomorrow, 10:30 AM",
-      sessions: 5,
-    },
-    {
-      id: 6,
-      name: "Daniel Osei",
-      programme: "BSc Electrical Engineering",
-      year: "Level 400",
-      status: "Inactive",
-      lastSession: "Jul 28, 2026",
-      nextAppointment: "No appointment",
-      sessions: 3,
-    },
-    {
-      id: 7,
-      name: "Mavis Asare",
-      programme: "BSc Political Science",
-      year: "Level 200",
-      status: "Active",
-      lastSession: "Aug 19, 2026",
-      nextAppointment: "Wednesday, 11:00 AM",
-      sessions: 7,
-    },
-  ]);
+  useEffect(() => {
+    apiGet("/students").then(({ students }) => setStudents(students)).catch(() => {});
+  }, []);
 
   const filteredStudents = useMemo(() => {
     return students.filter((student) => {
@@ -109,8 +56,8 @@ export default function CounsellorStudents({
 
       const matchesSearch =
         student.name.toLowerCase().includes(searchText) ||
-        student.programme.toLowerCase().includes(searchText) ||
-        student.year.toLowerCase().includes(searchText);
+        (student.programme || "").toLowerCase().includes(searchText) ||
+        (student.university || "").toLowerCase().includes(searchText);
 
       return matchesFilter && matchesSearch;
     });
@@ -226,11 +173,13 @@ export default function CounsellorStudents({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>
-                    3
-                  </Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>
+                      {unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -243,7 +192,7 @@ export default function CounsellorStudents({
 
               <View>
                 <Text style={styles.userName}>
-                  Dr. Sarah Mensah
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -499,7 +448,7 @@ function StudentCard({ student }) {
         </View>
 
         <Text style={styles.programme}>
-          {student.programme}
+          {student.programme || "Programme not set"}
         </Text>
 
         <View style={styles.studentMeta}>
@@ -511,7 +460,7 @@ function StudentCard({ student }) {
             />
 
             <Text style={styles.metaText}>
-              {student.year}
+              {student.university || "University not set"}
             </Text>
           </View>
 
@@ -535,7 +484,7 @@ function StudentCard({ student }) {
         </Text>
 
         <Text style={styles.sessionValue}>
-          {student.lastSession}
+          {formatDate(student.lastSession) || "Not yet"}
         </Text>
 
         <Text style={styles.sessionLabel}>
@@ -545,12 +494,10 @@ function StudentCard({ student }) {
         <Text
           style={[
             styles.sessionValue,
-            student.nextAppointment ===
-              "No appointment" &&
-              styles.noAppointment,
+            !student.nextAppointment && styles.noAppointment,
           ]}
         >
-          {student.nextAppointment}
+          {formatDateTime(student.nextAppointment) || "No appointment"}
         </Text>
       </View>
 

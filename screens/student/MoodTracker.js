@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPost } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 const moods = [
   {
@@ -44,43 +47,11 @@ const moods = [
   },
 ];
 
-const weekData = [
-  {
-    day: "Mon",
-    mood: "🙂",
-    value: 4,
-  },
-  {
-    day: "Tue",
-    mood: "😐",
-    value: 3,
-  },
-  {
-    day: "Wed",
-    mood: "😄",
-    value: 5,
-  },
-  {
-    day: "Thu",
-    mood: "😔",
-    value: 2,
-  },
-  {
-    day: "Fri",
-    mood: "🙂",
-    value: 4,
-  },
-  {
-    day: "Sat",
-    mood: "😄",
-    value: 5,
-  },
-  {
-    day: "Sun",
-    mood: "😐",
-    value: 3,
-  },
-];
+// Maps this screen's mood ids to the backend's schema enum, and back.
+const UI_TO_SERVER_MOOD = { "very-sad": "bad", sad: "low", okay: "okay", good: "good", great: "great" };
+const SERVER_TO_UI_MOOD = { bad: "very-sad", low: "sad", okay: "okay", good: "good", great: "great" };
+const SERVER_MOOD_EMOJI = { bad: "😢", low: "😔", okay: "😐", good: "🙂", great: "😄" };
+const SERVER_MOOD_LABEL = { bad: "Sad", low: "Low", okay: "Okay", good: "Good", great: "Great" };
 
 export default function MoodTracker({
   onDashboard,
@@ -96,21 +67,74 @@ export default function MoodTracker({
   const { width } = useWindowDimensions();
 
   const isMobile = width < 900;
+  const { user } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [selectedMood, setSelectedMood] = useState(null);
   const [reflection, setReflection] = useState("");
   const [saved, setSaved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [history, setHistory] = useState({ entries: [], average: null, streak: 0 });
 
-  const saveMood = () => {
-    if (!selectedMood) {
+  const loadHistory = () => {
+    apiGet("/moods/history?days=7").then(setHistory).catch(() => {});
+  };
+
+  useEffect(() => {
+    apiGet("/moods/today").then(({ mood }) => {
+      if (mood) {
+        setSelectedMood(SERVER_TO_UI_MOOD[mood.mood]);
+        setReflection(mood.note || "");
+      }
+    });
+    loadHistory();
+  }, []);
+
+  const weekData = useMemo(() => {
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const entry = history.entries.find((e) => new Date(e.createdAt).toDateString() === date.toDateString());
+      days.push({
+        day: date.toLocaleDateString(undefined, { weekday: "short" }),
+        mood: entry ? SERVER_MOOD_EMOJI[entry.mood] : "➖",
+        value: entry ? moods.find((m) => UI_TO_SERVER_MOOD[m.id] === entry.mood)?.value || 0 : 0,
+      });
+    }
+    return days;
+  }, [history]);
+
+  const averageLabel = history.average
+    ? SERVER_MOOD_LABEL[Object.keys(SERVER_MOOD_EMOJI)[Math.round(history.average) - 1]] || "—"
+    : "—";
+
+  const trend = useMemo(() => {
+    if (history.entries.length < 2) return "Getting started";
+    const values = history.entries.map((e) => moods.find((m) => UI_TO_SERVER_MOOD[m.id] === e.mood)?.value || 3);
+    const mostRecent = values[0];
+    const oldest = values[values.length - 1];
+    if (mostRecent > oldest) return "Improving";
+    if (mostRecent < oldest) return "Declining";
+    return "Steady";
+  }, [history]);
+
+  const saveMood = async () => {
+    if (!selectedMood || submitting) {
       return;
     }
 
-    setSaved(true);
-
-    setTimeout(() => {
-      setSaved(false);
-    }, 3000);
+    setSubmitting(true);
+    try {
+      await apiPost("/moods", { mood: UI_TO_SERVER_MOOD[selectedMood], note: reflection || undefined });
+      loadHistory();
+      setSaved(true);
+      setTimeout(() => {
+        setSaved(false);
+      }, 3000);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -245,11 +269,13 @@ export default function MoodTracker({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>
-                    2
-                  </Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>
+                      {unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -262,7 +288,7 @@ export default function MoodTracker({
 
               <View>
                 <Text style={styles.userName}>
-                  Ama Owusu
+                  {user?.name}
                 </Text>
 
                 <Text style={styles.userRole}>
@@ -411,10 +437,11 @@ export default function MoodTracker({
                 <TouchableOpacity
                   style={[
                     styles.saveButton,
-                    !selectedMood &&
+                    (!selectedMood || submitting) &&
                       styles.saveButtonDisabled,
                   ]}
                   onPress={saveMood}
+                  disabled={!selectedMood || submitting}
                 >
                   <Ionicons
                     name="checkmark-outline"
@@ -525,7 +552,7 @@ export default function MoodTracker({
                   </Text>
 
                   <Text style={styles.summaryValue}>
-                    Good
+                    {averageLabel}
                   </Text>
                 </View>
               </View>
@@ -552,7 +579,7 @@ export default function MoodTracker({
                   </Text>
 
                   <Text style={styles.summaryValue}>
-                    7 days
+                    {history.streak} day{history.streak === 1 ? "" : "s"}
                   </Text>
                 </View>
               </View>
@@ -579,7 +606,7 @@ export default function MoodTracker({
                   </Text>
 
                   <Text style={styles.summaryValue}>
-                    Improving
+                    {trend}
                   </Text>
                 </View>
               </View>

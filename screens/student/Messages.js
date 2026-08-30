@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPost } from "../../api/client";
+import { onMessage } from "../../api/socket";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Messages({
   onDashboard,
@@ -22,45 +25,51 @@ export default function Messages({
   onLogout,
   onNotifications,
 }) {
+  const { user } = useAuth();
   const [showSidebar, setShowSidebar] = useState(false);
-
-  const conversations = [
-    {
-      id: 1,
-      name: "Dr. Ama Mensah",
-      lastMessage: "I'll see you at our next session.",
-      time: "10:42 AM",
-      unread: 2,
-      online: true,
-    },
-    {
-      id: 2,
-      name: "Dr. Kofi Asare",
-      lastMessage: "How have you been feeling lately?",
-      time: "Yesterday",
-      unread: 0,
-      online: false,
-    },
-    {
-      id: 3,
-      name: "Dr. Sarah Boateng",
-      lastMessage: "Thank you for sharing that with me.",
-      time: "Mon",
-      unread: 0,
-      online: true,
-    },
-  ];
-
-  const [activeChat, setActiveChat] = useState(conversations[0]);
+  const [conversations, setConversations] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
   const [messageText, setMessageText] = useState("");
+  const [chatMessages, setChatMessages] = useState([]);
 
-  const chatMessages = [
-    { id: 1, sender: "them", text: "Hello Ama! How are you feeling today?", time: "10:30 AM" },
-    { id: 2, sender: "me", text: "Hi Dr. Mensah.  I'm doing okay, but I've been feeling a little overwhelmed with school lately.", time: "10:33 AM" },
-    { id: 3, sender: "them", text: "I'm glad you reached out. University can sometimes feel overwhelming. Would you like to tell me a little more about what's been going on?", time: "10:35 AM" },
-    { id: 4, sender: "me", text: "I've been struggling to balance my assignments, studying and personal life.", time: "10:39 AM" },
-    { id: 5, sender: "them", text: "That sounds difficult. We can work through it together and find strategies that may help you manage everything.", time: "10:42 AM" },
-  ];
+  const loadConversations = useCallback(() => {
+    apiGet("/messages/conversations").then(({ conversations }) => {
+      setConversations(conversations);
+      setActiveChat((current) => current || conversations[0] || null);
+    });
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  // Re-fetch the thread whenever the selected conversation changes — this is
+  // what makes switching conversations actually show the right messages.
+  useEffect(() => {
+    if (!activeChat) {
+      setChatMessages([]);
+      return;
+    }
+    apiGet(`/messages?with=${activeChat.id}`).then(({ messages }) => setChatMessages(messages));
+  }, [activeChat]);
+
+  useEffect(() => {
+    return onMessage((message) => {
+      if (activeChat && (message.senderId === activeChat.id || message.receiverId === activeChat.id)) {
+        setChatMessages((current) => [...current, message]);
+      }
+      loadConversations();
+    });
+  }, [activeChat, loadConversations]);
+
+  const handleSend = async () => {
+    const content = messageText.trim();
+    if (!content || !activeChat) return;
+    setMessageText("");
+    const { message } = await apiPost("/messages", { receiverId: activeChat.id, content });
+    setChatMessages((current) => [...current, message]);
+    loadConversations();
+  };
 
   const navItem = (icon, label, onPress, active = false) => (
     <TouchableOpacity
@@ -94,7 +103,7 @@ export default function Messages({
           </View>
 
           <View>
-            <Text style={styles.userName}>Ama Owusu</Text>
+            <Text style={styles.userName}>{user?.name}</Text>
             <Text style={styles.userRole}>Student</Text>
           </View>
 
@@ -133,7 +142,7 @@ export default function Messages({
                 key={conv.id}
                 style={[
                   styles.conversationItem,
-                  activeChat.id === conv.id && styles.conversationItemActive,
+                  activeChat?.id === conv.id && styles.conversationItemActive,
                 ]}
                 onPress={() => setActiveChat(conv)}
               >
@@ -147,10 +156,12 @@ export default function Messages({
                 <View style={styles.convTextWrap}>
                   <View style={styles.convTopRow}>
                     <Text style={styles.convName}>{conv.name}</Text>
-                    <Text style={styles.convTime}>{conv.time}</Text>
+                    <Text style={styles.convTime}>
+                      {conv.lastMessageAt ? new Date(conv.lastMessageAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : ""}
+                    </Text>
                   </View>
                   <Text style={styles.convLastMessage} numberOfLines={1}>
-                    {conv.lastMessage}
+                    {conv.lastMessage || "No messages yet"}
                   </Text>
                 </View>
 
@@ -170,6 +181,8 @@ export default function Messages({
 
         <View style={styles.chatPanel}>
 
+          {activeChat ? (
+            <>
           <View style={styles.chatHeader}>
             <View style={styles.chatHeaderLeft}>
               <View style={styles.chatAvatarWrap}>
@@ -189,71 +202,57 @@ export default function Messages({
                 </View>
               </View>
             </View>
-
-            <View style={styles.chatHeaderIcons}>
-              <TouchableOpacity style={styles.chatIconButton}>
-                <Ionicons name="videocam-outline" size={20} color="#7183A7" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.chatIconButton}>
-                <Ionicons name="call-outline" size={19} color="#7183A7" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.chatIconButton}>
-                <Ionicons name="ellipsis-horizontal" size={20} color="#7183A7" />
-              </TouchableOpacity>
-            </View>
           </View>
 
           <ScrollView style={styles.messagesArea} contentContainerStyle={styles.messagesContent}>
-            {chatMessages.map((msg) => (
-              <View
-                key={msg.id}
-                style={[
-                  styles.messageBubbleWrap,
-                  msg.sender === "me" ? styles.messageBubbleWrapMe : styles.messageBubbleWrapThem,
-                ]}
-              >
+            {chatMessages.map((msg) => {
+              const isMe = msg.senderId === user?.id;
+              return (
                 <View
+                  key={msg.id}
                   style={[
-                    styles.messageBubble,
-                    msg.sender === "me" ? styles.messageBubbleMe : styles.messageBubbleThem,
+                    styles.messageBubbleWrap,
+                    isMe ? styles.messageBubbleWrapMe : styles.messageBubbleWrapThem,
                   ]}
                 >
-                  <Text
-                    style={
-                      msg.sender === "me" ? styles.messageTextMe : styles.messageTextThem
-                    }
+                  <View
+                    style={[
+                      styles.messageBubble,
+                      isMe ? styles.messageBubbleMe : styles.messageBubbleThem,
+                    ]}
                   >
-                    {msg.text}
-                  </Text>
-                  <Text
-                    style={
-                      msg.sender === "me" ? styles.messageTimeMe : styles.messageTimeThem
-                    }
-                  >
-                    {msg.time}
-                  </Text>
+                    <Text style={isMe ? styles.messageTextMe : styles.messageTextThem}>
+                      {msg.content}
+                    </Text>
+                    <Text style={isMe ? styles.messageTimeMe : styles.messageTimeThem}>
+                      {new Date(msg.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
 
           <View style={styles.messageInputBar}>
-            <TouchableOpacity style={styles.attachButton}>
-              <Ionicons name="attach-outline" size={22} color="#7183A7" />
-            </TouchableOpacity>
-
             <TextInput
               value={messageText}
               onChangeText={setMessageText}
               placeholder="Type a message..."
               placeholderTextColor="#8795B2"
               style={styles.messageInput}
+              onSubmitEditing={handleSend}
             />
 
-            <TouchableOpacity style={styles.sendButton}>
+            <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
               <Ionicons name="send" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
+            </>
+          ) : (
+            <View style={styles.emptyChat}>
+              <Text style={styles.emptyChatText}>Select a conversation to start messaging.</Text>
+            </View>
+          )}
 
         </View>
 
@@ -666,6 +665,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#162D55",
     outlineStyle: "none",
+  },
+
+  emptyChat: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  emptyChatText: {
+    color: "#7183A7",
+    fontSize: 14,
   },
 
   sendButton: {

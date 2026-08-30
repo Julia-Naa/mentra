@@ -7,20 +7,36 @@ import {
   StyleSheet,
   Image,
   SafeAreaView,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../context/AuthContext";
 
-export default function LoginScreen({ onSignup, onHome, onForgotPassword, onLogin }) {
+export default function LoginScreen({ onSignup, onCounsellorSignup, onHome, onForgotPassword, onLogin }) {
+  const { login } = useAuth();
+  const [loginRole, setLoginRole] = useState("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = () => {
-    console.log("Login pressed");
-    console.log("Email:", email);
-    console.log("Password:", password);
-    onLogin(); // Call the onLogin function passed as a prop to navigate to the dashboard
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+    setError("");
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      onLogin();
+    } catch (e) {
+      setError(e.message || "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -62,6 +78,31 @@ export default function LoginScreen({ onSignup, onHome, onForgotPassword, onLogi
           <Text style={styles.subtitle}>
             Sign in to continue your wellness journey.
           </Text>
+
+          {/* Role switch — only changes which signup link is shown below;
+              the login request itself is just email/password, role comes
+              from the database. */}
+          <View style={styles.roleSwitch}>
+            <TouchableOpacity
+              style={[styles.roleOption, loginRole === "student" && styles.roleOptionActive]}
+              onPress={() => setLoginRole("student")}
+            >
+              <Text style={[styles.roleOptionText, loginRole === "student" && styles.roleOptionTextActive]}>
+                Student
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.roleOption, loginRole === "counsellor" && styles.roleOptionActive]}
+              onPress={() => setLoginRole("counsellor")}
+            >
+              <Text style={[styles.roleOptionText, loginRole === "counsellor" && styles.roleOptionTextActive]}>
+                Counsellor
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {!!error && <Text style={styles.errorText}>{error}</Text>}
 
           {/* Email */}
           <View style={styles.inputGroup}>
@@ -159,18 +200,25 @@ export default function LoginScreen({ onSignup, onHome, onForgotPassword, onLogi
 
           {/* Login button */}
           <TouchableOpacity
-            style={styles.loginButton}
+            style={[styles.loginButton, submitting && styles.loginButtonDisabled]}
             onPress={handleLogin}
+            disabled={submitting}
           >
-            <Text style={styles.loginButtonText}>
-              Log In
-            </Text>
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <>
+                <Text style={styles.loginButtonText}>
+                  Log In
+                </Text>
 
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color="#FFFFFF"
-            />
+                <Ionicons
+                  name="arrow-forward"
+                  size={20}
+                  color="#FFFFFF"
+                />
+              </>
+            )}
           </TouchableOpacity>
 
           {/* Divider */}
@@ -188,9 +236,9 @@ export default function LoginScreen({ onSignup, onHome, onForgotPassword, onLogi
               Don't have an account?
             </Text>
 
-            <TouchableOpacity onPress={onSignup}>
+            <TouchableOpacity onPress={loginRole === "counsellor" ? onCounsellorSignup : onSignup}>
               <Text style={styles.signupLink}>
-                Create an account
+                {loginRole === "counsellor" ? "Create a counsellor account" : "Create a student account"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -370,6 +418,51 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "700",
+  },
+
+  loginButtonDisabled: {
+    opacity: 0.7,
+  },
+
+  roleSwitch: {
+    flexDirection: "row",
+    backgroundColor: "#F1F5F5",
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 18,
+  },
+
+  roleOption: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 9,
+    alignItems: "center",
+  },
+
+  roleOptionActive: {
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+
+  roleOptionText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#6B7280",
+  },
+
+  roleOptionTextActive: {
+    color: "#172B4D",
+  },
+
+  errorText: {
+    color: "#DC2626",
+    fontSize: 13,
+    marginBottom: 14,
+    textAlign: "center",
   },
 
   dividerContainer: {

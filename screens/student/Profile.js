@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet, apiPatch } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useUnreadCount } from "../../hooks/useUnreadCount";
 
 export default function Profile({
   onDashboard,
@@ -24,20 +27,30 @@ export default function Profile({
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
+  const { setUser: setAuthUser } = useAuth();
+  const unreadCount = useUnreadCount();
 
   const [editing, setEditing] = useState(false);
 
-  const [name, setName] = useState("Ama Owusu");
-  const [email, setEmail] = useState("ama.owusu@example.com");
-  const [phone, setPhone] = useState("+233 24 123 4567");
-  const [university, setUniversity] = useState(
-    "University of Ghana"
-  );
-  const [programme, setProgramme] = useState(
-    "BSc Information Technology"
-  );
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [university, setUniversity] = useState("");
+  const [programme, setProgramme] = useState("");
 
-  const saveProfile = () => {
+  useEffect(() => {
+    apiGet("/profile").then(({ user }) => {
+      setName(user.name);
+      setEmail(user.email);
+      setPhone(user.phone || "");
+      setUniversity(user.university || "");
+      setProgramme(user.programme || "");
+    });
+  }, []);
+
+  const saveProfile = async () => {
+    const { user } = await apiPatch("/profile", { name, email, phone, university, programme });
+    setAuthUser(user);
     setEditing(false);
   };
 
@@ -176,11 +189,13 @@ export default function Profile({
                   color="#607794"
                 />
 
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationText}>
-                    2
-                  </Text>
-                </View>
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationText}>
+                      {unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
 
               <View style={styles.userAvatar}>
@@ -193,7 +208,7 @@ export default function Profile({
 
               <View>
                 <Text style={styles.userName}>
-                  Ama Owusu
+                  {name}
                 </Text>
 
                 <Text style={styles.userRole}>

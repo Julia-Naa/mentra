@@ -14,6 +14,13 @@ export default function AppointmentConfirmation({
   appointment,
   onViewAppointments,
   onDashboard,
+  onTherapists,
+  onMessages,
+  onResources,
+  onMoodTracker,
+  onProfile,
+  onSettings,
+  onLogout,
 }) {
   const therapist = appointment?.therapist;
   const unreadCount = useUnreadMessageCount();
@@ -51,7 +58,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onTherapists}>
             <Ionicons
               name="people-outline"
               size={23}
@@ -63,7 +70,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItemActive}>
+          <TouchableOpacity style={styles.navItemActive} onPress={onViewAppointments}>
             <Ionicons
               name="calendar-outline"
               size={23}
@@ -75,7 +82,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMessages}>
             <Ionicons
               name="chatbubble-outline"
               size={23}
@@ -95,7 +102,7 @@ export default function AppointmentConfirmation({
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onResources}>
             <Ionicons
               name="book-outline"
               size={23}
@@ -107,7 +114,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMoodTracker}>
             <Ionicons
               name="happy-outline"
               size={23}
@@ -119,7 +126,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onProfile}>
             <Ionicons
               name="person-outline"
               size={23}
@@ -131,7 +138,7 @@ export default function AppointmentConfirmation({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onSettings}>
             <Ionicons
               name="settings-outline"
               size={23}
@@ -152,6 +159,18 @@ export default function AppointmentConfirmation({
 
             <Text style={styles.navText}>
               Help & Support
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.navItem} onPress={onLogout}>
+            <Ionicons
+              name="log-out-outline"
+              size={23}
+              color="#E45B5B"
+            />
+
+            <Text style={[styles.navText, { color: "#E45B5B" }]}>
+              Log Out
             </Text>
           </TouchableOpacity>
         </ScrollView>

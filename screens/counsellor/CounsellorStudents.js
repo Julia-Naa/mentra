@@ -32,6 +32,7 @@ export default function CounsellorStudents({
   onProfile,
   onSettings,
   onLogout,
+  onNotifications,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -166,7 +167,7 @@ export default function CounsellorStudents({
             </Text>
 
             <View style={styles.userInfo}>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity style={styles.notificationButton} onPress={onNotifications}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}

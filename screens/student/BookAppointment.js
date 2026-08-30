@@ -19,6 +19,13 @@ export default function BookAppointment({
   therapist,
   onBack,
   onConfirm,
+  onDashboard,
+  onMessages,
+  onResources,
+  onMoodTracker,
+  onProfile,
+  onSettings,
+  onLogout,
 }) {
   const { user } = useAuth();
   const unreadCount = useUnreadMessageCount();
@@ -95,7 +102,7 @@ export default function BookAppointment({
             />
           </View>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onDashboard}>
             <Ionicons
               name="home-outline"
               size={23}
@@ -136,7 +143,7 @@ export default function BookAppointment({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMessages}>
             <Ionicons
               name="chatbubble-outline"
               size={23}
@@ -156,7 +163,7 @@ export default function BookAppointment({
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onResources}>
             <Ionicons
               name="book-outline"
               size={23}
@@ -168,7 +175,7 @@ export default function BookAppointment({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMoodTracker}>
             <Ionicons
               name="happy-outline"
               size={23}
@@ -180,7 +187,7 @@ export default function BookAppointment({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onProfile}>
             <Ionicons
               name="person-outline"
               size={23}
@@ -192,7 +199,7 @@ export default function BookAppointment({
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onSettings}>
             <Ionicons
               name="settings-outline"
               size={23}
@@ -213,6 +220,18 @@ export default function BookAppointment({
 
             <Text style={styles.navText}>
               Help & Support
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.navItem} onPress={onLogout}>
+            <Ionicons
+              name="log-out-outline"
+              size={23}
+              color="#E45B5B"
+            />
+
+            <Text style={[styles.navText, { color: "#E45B5B" }]}>
+              Log Out
             </Text>
           </TouchableOpacity>
 

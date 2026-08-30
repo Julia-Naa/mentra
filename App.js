@@ -179,6 +179,14 @@ function AppShell() {
         onBack={() => setScreen("therapists")}
         onBookAppointment={() => setScreen("book-appointment")}
         onMessage={() => setScreen("messages")}
+        onDashboard={() => setScreen("dashboard")}
+        onAppointments={() => setScreen("appointments")}
+        onResources={() => setScreen("resources")}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onProfile={() => setScreen("profile")}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+        onLogout={handleLogout}
       />
     );
   }
@@ -192,6 +200,14 @@ function AppShell() {
           setSelectedAppointment(appointment);
           setScreen("appointment-confirmation");
         }}
+        onDashboard={() => setScreen("dashboard")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onProfile={() => setScreen("profile")}
+        onSettings={() => setScreen("settings")}
+        onNotifications={() => setScreen("notifications")}
+        onLogout={handleLogout}
       />
     );
   }
@@ -202,6 +218,13 @@ function AppShell() {
         appointment={selectedAppointment}
         onViewAppointments={() => setScreen("appointments")}
         onDashboard={() => setScreen("dashboard")}
+        onTherapists={() => setScreen("therapists")}
+        onMessages={() => setScreen("messages")}
+        onResources={() => setScreen("resources")}
+        onMoodTracker={() => setScreen("moodTracker")}
+        onProfile={() => setScreen("profile")}
+        onSettings={() => setScreen("settings")}
+        onLogout={handleLogout}
       />
     );
   }
@@ -358,6 +381,7 @@ function AppShell() {
         onProfile={() => setScreen("counsellor-profile")}
         onSettings={() => setScreen("counsellor-settings")}
         onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
       />
     );
   }
@@ -386,6 +410,7 @@ function AppShell() {
         onProfile={() => setScreen("counsellor-profile")}
         onSettings={() => setScreen("counsellor-settings")}
         onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
       />
     );
   }
@@ -400,6 +425,7 @@ function AppShell() {
         onAvailability={() => setScreen("counsellor-availability")}
         onProfile={() => setScreen("counsellor-profile")}
         onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
       />
     );
   }
@@ -414,6 +440,7 @@ function AppShell() {
         onAvailability={() => setScreen("counsellor-availability")}
         onSettings={() => setScreen("counsellor-settings")}
         onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
       />
     );
   }

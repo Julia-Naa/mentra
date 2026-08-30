@@ -43,7 +43,7 @@ export default function LoginScreen({ onSignup, onCounsellorSignup, onHome, onFo
     <SafeAreaView style={styles.container}>
       {/* Top navigation */}
       <View style={styles.topBar}>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={onHome}>
           <Image
             source={require("../../assets/images/mentra-logo.png")}
             style={styles.logo}

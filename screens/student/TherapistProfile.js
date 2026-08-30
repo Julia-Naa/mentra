@@ -17,6 +17,14 @@ export default function TherapistProfile({
   onBack,
   onBookAppointment,
   onMessage,
+  onDashboard,
+  onAppointments,
+  onResources,
+  onMoodTracker,
+  onProfile,
+  onSettings,
+  onNotifications,
+  onLogout,
 }) {
   const { user } = useAuth();
   const [reviews, setReviews] = useState([]);
@@ -80,7 +88,7 @@ export default function TherapistProfile({
 
           <TouchableOpacity
             style={styles.navItem}
-            onPress={onBack}
+            onPress={onDashboard}
           >
             <Ionicons
               name="home-outline"
@@ -112,7 +120,7 @@ export default function TherapistProfile({
 
           {/* Appointments */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onAppointments}>
             <Ionicons
               name="calendar-outline"
               size={23}
@@ -126,7 +134,7 @@ export default function TherapistProfile({
 
           {/* Messages */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMessage}>
             <Ionicons
               name="chatbubble-outline"
               size={23}
@@ -148,7 +156,7 @@ export default function TherapistProfile({
 
           {/* Resources */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onResources}>
             <Ionicons
               name="book-outline"
               size={23}
@@ -162,7 +170,7 @@ export default function TherapistProfile({
 
           {/* Mood Tracker */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onMoodTracker}>
             <Ionicons
               name="happy-outline"
               size={23}
@@ -176,7 +184,7 @@ export default function TherapistProfile({
 
           {/* Profile */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onProfile}>
             <Ionicons
               name="person-outline"
               size={23}
@@ -190,7 +198,7 @@ export default function TherapistProfile({
 
           {/* Settings */}
 
-          <TouchableOpacity style={styles.navItem}>
+          <TouchableOpacity style={styles.navItem} onPress={onSettings}>
             <Ionicons
               name="settings-outline"
               size={23}
@@ -213,6 +221,18 @@ export default function TherapistProfile({
 
             <Text style={styles.navText}>
               Help & Support
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.navItem} onPress={onLogout}>
+            <Ionicons
+              name="log-out-outline"
+              size={23}
+              color="#E45B5B"
+            />
+
+            <Text style={[styles.navText, { color: "#E45B5B" }]}>
+              Log Out
             </Text>
           </TouchableOpacity>
 

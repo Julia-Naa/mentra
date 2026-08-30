@@ -22,6 +22,7 @@ export default function CounsellorSettings({
   onAvailability,
   onProfile,
   onLogout,
+  onNotifications,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -183,7 +184,7 @@ export default function CounsellorSettings({
             </Text>
 
             <View style={styles.userInfo}>
-              <TouchableOpacity style={{ position: "relative" }}>
+              <TouchableOpacity style={{ position: "relative" }} onPress={onNotifications}>
                 <Ionicons
                   name="notifications-outline"
                   size={23}

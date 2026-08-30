@@ -593,7 +593,7 @@ export default function DashboardScreen({
               Recommended Therapists
             </Text>
 
-            <TouchableOpacity>
+            <TouchableOpacity onPress={onTherapists}>
               <Text style={styles.viewAll}>
                 View all
               </Text>
@@ -672,7 +672,7 @@ export default function DashboardScreen({
               Recent Resources
             </Text>
 
-            <TouchableOpacity>
+            <TouchableOpacity onPress={onResources}>
               <Text style={styles.viewAll}>
                 View all
               </Text>
@@ -687,6 +687,7 @@ export default function DashboardScreen({
               <TouchableOpacity
                 key={resource.id}
                 style={styles.resourceCard}
+                onPress={onResources}
               >
 
                 <View style={styles.resourceTag}>

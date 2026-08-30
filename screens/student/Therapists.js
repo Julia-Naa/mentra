@@ -452,6 +452,34 @@ export default function Therapists({
                   {therapist.title}
                 </Text>
 
+                {/* Rating */}
+
+                <View style={styles.ratingRow}>
+
+                  <Ionicons
+                    name="star"
+                    size={17}
+                    color="#F6B73C"
+                  />
+
+                  {therapist.reviewCount > 0 ? (
+                    <>
+                      <Text style={styles.rating}>
+                        {therapist.rating}
+                      </Text>
+
+                      <Text style={styles.reviews}>
+                        ({therapist.reviewCount} review{therapist.reviewCount === 1 ? "" : "s"})
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={styles.reviews}>
+                      No reviews yet
+                    </Text>
+                  )}
+
+                </View>
+
 
                 {/* Specializations */}
 

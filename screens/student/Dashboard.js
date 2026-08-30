@@ -7,12 +7,28 @@ import {
   TextInput,
   Image,
   ScrollView,
+  Modal,
+  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { apiGet } from "../../api/client";
+import { apiGet, apiPost } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
 import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
+
+const QUICK_MOODS = [
+  { value: "great", emoji: "😄", label: "Great" },
+  { value: "good", emoji: "🙂", label: "Good" },
+  { value: "okay", emoji: "😐", label: "Okay" },
+  { value: "low", emoji: "😔", label: "Not Good" },
+  { value: "bad", emoji: "😢", label: "Terrible" },
+];
+
+// TODO: replace with your university's real counselling-centre line and/or a
+// verified national mental-health helpline before this is demoed for real —
+// showing a wrong number for a crisis-support feature is a real harm, not
+// just a placeholder detail.
+const SUPPORT_PHONE_NUMBER = "0000000000";
 
 export default function DashboardScreen({
   onLogout,
@@ -31,11 +47,24 @@ export default function DashboardScreen({
   const unreadMessages = useUnreadMessageCount();
   const [therapists, setTherapists] = useState([]);
   const [resources, setResources] = useState([]);
+  const [upcomingAppointment, setUpcomingAppointment] = useState(null);
+  const [todayMood, setTodayMood] = useState(null);
+  const [supportVisible, setSupportVisible] = useState(false);
 
   useEffect(() => {
     apiGet("/therapists").then(({ therapists }) => setTherapists(therapists.slice(0, 3))).catch(() => {});
     apiGet("/resources").then(({ resources }) => setResources(resources.slice(0, 3))).catch(() => {});
+    apiGet("/appointments?when=upcoming").then(({ appointments }) => {
+      const next = appointments.find((a) => a.status === "pending" || a.status === "confirmed");
+      setUpcomingAppointment(next || null);
+    }).catch(() => {});
+    apiGet("/moods/today").then(({ mood }) => setTodayMood(mood?.mood || null)).catch(() => {});
   }, []);
+
+  const logQuickMood = async (value) => {
+    setTodayMood(value);
+    await apiPost("/moods", { mood: value });
+  };
 
   const quickActions = [
     {
@@ -259,7 +288,7 @@ export default function DashboardScreen({
             We are here to support you every step of the way.
           </Text>
 
-          <TouchableOpacity style={styles.helpButton}>
+          <TouchableOpacity style={styles.helpButton} onPress={() => setSupportVisible(true)}>
             <Text style={styles.helpButtonText}>
               Need Help Now?
             </Text>
@@ -270,6 +299,29 @@ export default function DashboardScreen({
         </ScrollView>
 
       </View>
+
+      <Modal visible={supportVisible} transparent animationType="fade" onRequestClose={() => setSupportVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Ionicons name="heart-circle" size={50} color="#4CC9C0" />
+            <Text style={styles.modalTitle}>You are not alone</Text>
+            <Text style={styles.modalText}>
+              If you are in crisis or need to talk to someone right now, please reach out —
+              support is available.
+            </Text>
+            <TouchableOpacity
+              style={styles.modalCallButton}
+              onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE_NUMBER}`)}
+            >
+              <Ionicons name="call" size={18} color="#FFFFFF" />
+              <Text style={styles.modalCallText}>Call Support Now</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setSupportVisible(false)}>
+              <Text style={styles.modalCloseText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
 
       {/* MAIN AREA */}
@@ -388,6 +440,74 @@ export default function DashboardScreen({
           </View>
 
 
+          {/* UPCOMING APPOINTMENT + DAILY CHECK-IN */}
+
+          <View style={styles.widgetsRow}>
+
+            <View style={styles.upcomingCard}>
+              <Text style={styles.widgetTitle}>Upcoming Appointment</Text>
+
+              {upcomingAppointment ? (
+                <>
+                  <View style={styles.upcomingBody}>
+                    <View style={styles.upcomingAvatar}>
+                      <Ionicons name="person" size={26} color="#FFFFFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.upcomingName}>{upcomingAppointment.therapist.name}</Text>
+                      <Text style={styles.upcomingMeta}>
+                        {new Date(upcomingAppointment.startTime).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                        {"  •  "}
+                        {new Date(upcomingAppointment.startTime).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                      </Text>
+                    </View>
+                    <View style={[styles.statusPill, upcomingAppointment.status === "pending" && styles.statusPillPending]}>
+                      <Text style={[styles.statusPillText, upcomingAppointment.status === "pending" && styles.statusPillTextPending]}>
+                        {upcomingAppointment.status === "pending" ? "Pending" : "Confirmed"}
+                      </Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity style={styles.widgetButton} onPress={onAppointments}>
+                    <Text style={styles.widgetButtonText}>View Appointment Details</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.upcomingEmpty}>No upcoming sessions booked yet.</Text>
+                  <TouchableOpacity style={styles.widgetButton} onPress={onTherapists}>
+                    <Text style={styles.widgetButtonText}>Book a Session</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+
+            <View style={styles.checkinCard}>
+              <Text style={styles.widgetTitle}>Daily Check-in</Text>
+              <Text style={styles.checkinSubtitle}>How are you feeling today?</Text>
+
+              <View style={styles.checkinMoods}>
+                {QUICK_MOODS.map((m) => (
+                  <TouchableOpacity
+                    key={m.value}
+                    style={styles.checkinMoodOption}
+                    onPress={() => logQuickMood(m.value)}
+                  >
+                    <View style={[styles.checkinMoodCircle, todayMood === m.value && styles.checkinMoodCircleSelected]}>
+                      <Text style={styles.checkinMoodEmoji}>{m.emoji}</Text>
+                    </View>
+                    <Text style={styles.checkinMoodLabel}>{m.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.checkinFooter}>
+                {todayMood ? "Thanks for checking in today." : "Your mood helps us personalize your experience."}
+              </Text>
+            </View>
+
+          </View>
+
+
           {/* QUICK ACTIONS */}
 
           <View style={styles.sectionHeader}>
@@ -489,6 +609,18 @@ export default function DashboardScreen({
                   <Text style={styles.profession}>
                     {therapist.title}
                   </Text>
+
+                  <View style={styles.ratingRow}>
+                    <Ionicons name="star" size={13} color="#F5B82E" />
+                    {therapist.reviewCount > 0 ? (
+                      <>
+                        <Text style={styles.rating}>{therapist.rating}</Text>
+                        <Text style={styles.reviews}>({therapist.reviewCount})</Text>
+                      </>
+                    ) : (
+                      <Text style={styles.reviews}>No reviews yet</Text>
+                    )}
+                  </View>
 
                   <View style={styles.specialtyTag}>
                     <Text style={styles.specialtyText}>
@@ -1036,6 +1168,220 @@ const styles = StyleSheet.create({
     color: "#7183A7",
     fontSize: 12,
     marginTop: 13,
+  },
+
+  /* ================= WIDGETS ================= */
+
+  widgetsRow: {
+    flexDirection: "row",
+    gap: 17,
+    marginBottom: 32,
+  },
+
+  widgetTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#162D55",
+    marginBottom: 14,
+  },
+
+  widgetButton: {
+    marginTop: 16,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#4CC9C0",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  widgetButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+
+  upcomingCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#E4ECEF",
+    padding: 22,
+  },
+
+  upcomingBody: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  upcomingAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#4CC9C0",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  upcomingName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#162D55",
+  },
+
+  upcomingMeta: {
+    fontSize: 12,
+    color: "#7183A7",
+    marginTop: 4,
+  },
+
+  upcomingEmpty: {
+    fontSize: 13,
+    color: "#7183A7",
+  },
+
+  statusPill: {
+    backgroundColor: "#E8F8F6",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+
+  statusPillText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#20A995",
+  },
+
+  statusPillPending: {
+    backgroundColor: "#FFF4E6",
+  },
+
+  statusPillTextPending: {
+    color: "#D88A38",
+  },
+
+  checkinCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#E4ECEF",
+    padding: 22,
+  },
+
+  checkinSubtitle: {
+    fontSize: 12,
+    color: "#7183A7",
+    marginTop: -10,
+    marginBottom: 14,
+  },
+
+  checkinMoods: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+
+  checkinMoodOption: {
+    alignItems: "center",
+    flex: 1,
+  },
+
+  checkinMoodCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#F4F7F9",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+
+  checkinMoodCircleSelected: {
+    borderColor: "#4CC9C0",
+    backgroundColor: "#EAF9F7",
+  },
+
+  checkinMoodEmoji: {
+    fontSize: 20,
+  },
+
+  checkinMoodLabel: {
+    fontSize: 9,
+    color: "#8795B2",
+    marginTop: 5,
+    textAlign: "center",
+  },
+
+  checkinFooter: {
+    fontSize: 11,
+    color: "#9AA8B9",
+    marginTop: 14,
+    textAlign: "center",
+  },
+
+  /* ================= SUPPORT MODAL ================= */
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(22, 45, 85, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  modalCard: {
+    width: 360,
+    maxWidth: "90%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 30,
+    alignItems: "center",
+  },
+
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#162D55",
+    marginTop: 12,
+  },
+
+  modalText: {
+    fontSize: 14,
+    color: "#536584",
+    textAlign: "center",
+    lineHeight: 21,
+    marginTop: 10,
+  },
+
+  modalCallButton: {
+    marginTop: 20,
+    height: 48,
+    width: "100%",
+    borderRadius: 24,
+    backgroundColor: "#4CC9C0",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+
+  modalCallText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  modalCloseButton: {
+    marginTop: 12,
+    paddingVertical: 8,
+  },
+
+  modalCloseText: {
+    color: "#7183A7",
+    fontSize: 13,
+    fontWeight: "600",
   },
 
 });

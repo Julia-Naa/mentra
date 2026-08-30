@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { apiGet } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
@@ -18,6 +19,14 @@ export default function TherapistProfile({
   onMessage,
 }) {
   const { user } = useAuth();
+  const [reviews, setReviews] = useState([]);
+
+  useEffect(() => {
+    if (!therapist?.id) return;
+    apiGet(`/therapists/${therapist.id}/reviews`)
+      .then(({ reviews }) => setReviews(reviews))
+      .catch(() => {});
+  }, [therapist]);
   const unreadCount = useUnreadMessageCount();
   // Safety check in case no therapist was selected
   if (!therapist) {
@@ -301,6 +310,32 @@ export default function TherapistProfile({
               {therapist.title}
             </Text>
 
+            <View style={styles.ratingRow}>
+
+              <Ionicons
+                name="star"
+                size={18}
+                color="#F6B73C"
+              />
+
+              {therapist.reviewCount > 0 ? (
+                <>
+                  <Text style={styles.rating}>
+                    {therapist.rating}
+                  </Text>
+
+                  <Text style={styles.reviews}>
+                    ({therapist.reviewCount} review{therapist.reviewCount === 1 ? "" : "s"})
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.reviews}>
+                  No reviews yet
+                </Text>
+              )}
+
+            </View>
+
 
             <View style={styles.locationRow}>
 
@@ -432,6 +467,41 @@ export default function TherapistProfile({
                         {qualification}
                       </Text>
                     </View>
+                  </View>
+                ))
+              )}
+
+            </View>
+
+            {/* Reviews */}
+
+            <View style={styles.card}>
+
+              <Text style={styles.cardTitle}>
+                Student Reviews
+              </Text>
+
+              {reviews.length === 0 ? (
+                <Text style={styles.description}>No reviews yet.</Text>
+              ) : (
+                reviews.map((review) => (
+                  <View style={styles.reviewItem} key={review.id}>
+                    <View style={styles.reviewHeader}>
+                      <Text style={styles.reviewerName}>{review.student.name}</Text>
+                      <View style={styles.reviewStars}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Ionicons
+                            key={n}
+                            name={n <= review.rating ? "star" : "star-outline"}
+                            size={14}
+                            color="#F6B73C"
+                          />
+                        ))}
+                      </View>
+                    </View>
+                    {!!review.comment && (
+                      <Text style={styles.reviewComment}>{review.comment}</Text>
+                    )}
                   </View>
                 ))
               )}
@@ -902,6 +972,38 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: "#718096",
     fontSize: 13,
+  },
+
+  /* REVIEWS */
+
+  reviewItem: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#EEF2F4",
+  },
+
+  reviewHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  reviewerName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#13294B",
+  },
+
+  reviewStars: {
+    flexDirection: "row",
+    gap: 2,
+  },
+
+  reviewComment: {
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 20,
+    color: "#718096",
   },
 
 

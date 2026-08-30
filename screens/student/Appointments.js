@@ -8,7 +8,7 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { apiGet } from "../../api/client";
+import { apiGet, apiPost } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 import { toStudentView } from "../../utils/appointmentFormat";
@@ -510,11 +510,24 @@ function AppointmentCard({
   onView,
 }) {
   const therapist = appointment?.therapist;
+  const [review, setReview] = useState(appointment?.review || null);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+
+  const submitReview = async () => {
+    if (!selectedRating || submitting) return;
+    setSubmitting(true);
+    try {
+      const { review } = await apiPost(`/appointments/${appointment.id}/review`, { rating: selectedRating });
+      setReview(review);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <View style={styles.appointmentCard}>
-
-     
+    <View style={styles.appointmentCardRow}>
 
       <View style={styles.cardLeft}>
 
@@ -711,6 +724,46 @@ function AppointmentCard({
         />
 
       </TouchableOpacity>
+
+      </View>
+
+      {past && (
+        <View style={styles.reviewSection}>
+          {review ? (
+            <View style={styles.reviewGivenRow}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Ionicons
+                  key={n}
+                  name={n <= review.rating ? "star" : "star-outline"}
+                  size={16}
+                  color="#F6B73C"
+                />
+              ))}
+              <Text style={styles.reviewGivenText}>You rated this session</Text>
+            </View>
+          ) : (
+            <View style={styles.rateRow}>
+              <Text style={styles.rateLabel}>Rate this session:</Text>
+              <View style={styles.rateStars}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <TouchableOpacity key={n} onPress={() => setSelectedRating(n)}>
+                    <Ionicons
+                      name={n <= selectedRating ? "star" : "star-outline"}
+                      size={20}
+                      color="#F6B73C"
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {selectedRating > 0 && (
+                <TouchableOpacity style={styles.rateSubmit} onPress={submitReview} disabled={submitting}>
+                  <Text style={styles.rateSubmitText}>{submitting ? "Submitting..." : "Submit"}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+        </View>
+      )}
 
     </View>
   );
@@ -967,8 +1020,60 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     padding: 22,
     marginBottom: 15,
+  },
+
+  appointmentCardRow: {
     flexDirection: "row",
     alignItems: "center",
+  },
+
+  reviewSection: {
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: "#EEF2F4",
+  },
+
+  rateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+
+  rateLabel: {
+    fontSize: 13,
+    color: "#718096",
+    fontWeight: "600",
+  },
+
+  rateStars: {
+    flexDirection: "row",
+    gap: 3,
+  },
+
+  rateSubmit: {
+    backgroundColor: "#4CC9C0",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+  },
+
+  rateSubmitText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  reviewGivenRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  reviewGivenText: {
+    fontSize: 12,
+    color: "#9AA7B8",
   },
 
   cardLeft: {

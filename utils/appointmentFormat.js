@@ -47,6 +47,7 @@ export function toCounsellorView(appointment) {
     status: statusLabel(appointment.status),
     rawStatus: appointment.status,
     startTime: appointment.startTime,
+    review: appointment.review || null,
   };
 }
 
@@ -68,5 +69,6 @@ export function toStudentView(appointment) {
     status: statusLabel(appointment.status),
     rawStatus: appointment.status,
     startTime: appointment.startTime,
+    review: appointment.review || null,
   };
 }

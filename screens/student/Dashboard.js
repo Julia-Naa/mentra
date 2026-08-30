@@ -8,7 +8,6 @@ import {
   Image,
   ScrollView,
   Modal,
-  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { apiGet, apiPost } from "../../api/client";
@@ -24,15 +23,17 @@ const QUICK_MOODS = [
   { value: "bad", emoji: "😢", label: "Terrible" },
 ];
 
-// TODO: replace with your university's real counselling-centre line and/or a
-// verified national mental-health helpline before this is demoed for real —
-// showing a wrong number for a crisis-support feature is a real harm, not
-// just a placeholder detail.
-const SUPPORT_PHONE_NUMBER = "0000000000";
+// Deliberately no phone number here. A crisis-support feature that dials a
+// fabricated/unverified number is worse than one that doesn't dial at all —
+// it can look and behave exactly like a wrong, working number. Route to a
+// counsellor or the (real, backend-driven) Resources list instead. Add a
+// verified university counselling-centre or national helpline number here
+// once you have one to confirm.
 
 export default function DashboardScreen({
   onLogout,
   onTherapists,
+  onSearchTherapists,
   onAppointments,
   onMessages,
   onResources,
@@ -50,6 +51,7 @@ export default function DashboardScreen({
   const [upcomingAppointment, setUpcomingAppointment] = useState(null);
   const [todayMood, setTodayMood] = useState(null);
   const [supportVisible, setSupportVisible] = useState(false);
+  const [searchText, setSearchText] = useState("");
 
   useEffect(() => {
     apiGet("/therapists").then(({ therapists }) => setTherapists(therapists.slice(0, 3))).catch(() => {});
@@ -306,15 +308,27 @@ export default function DashboardScreen({
             <Ionicons name="heart-circle" size={50} color="#4CC9C0" />
             <Text style={styles.modalTitle}>You are not alone</Text>
             <Text style={styles.modalText}>
-              If you are in crisis or need to talk to someone right now, please reach out —
-              support is available.
+              If you are in crisis or need to talk to someone right now, please reach out to
+              your campus counselling centre, campus security, or a trusted person nearby.
             </Text>
             <TouchableOpacity
               style={styles.modalCallButton}
-              onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE_NUMBER}`)}
+              onPress={() => {
+                setSupportVisible(false);
+                onMessages();
+              }}
             >
-              <Ionicons name="call" size={18} color="#FFFFFF" />
-              <Text style={styles.modalCallText}>Call Support Now</Text>
+              <Ionicons name="chatbubble" size={18} color="#FFFFFF" />
+              <Text style={styles.modalCallText}>Message a Counsellor</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalSecondaryButton}
+              onPress={() => {
+                setSupportVisible(false);
+                onResources();
+              }}
+            >
+              <Text style={styles.modalSecondaryText}>Browse Support Resources</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.modalCloseButton} onPress={() => setSupportVisible(false)}>
               <Text style={styles.modalCloseText}>Close</Text>
@@ -341,9 +355,13 @@ export default function DashboardScreen({
             />
 
             <TextInput
+              value={searchText}
+              onChangeText={setSearchText}
+              onSubmitEditing={() => searchText.trim() && onSearchTherapists(searchText.trim())}
               placeholder="Search for therapists, resources..."
               placeholderTextColor="#8795B2"
               style={styles.searchInput}
+              returnKeyType="search"
             />
 
           </View>
@@ -1370,6 +1388,23 @@ const styles = StyleSheet.create({
   modalCallText: {
     color: "#FFFFFF",
     fontSize: 14,
+    fontWeight: "700",
+  },
+
+  modalSecondaryButton: {
+    marginTop: 10,
+    height: 44,
+    width: "100%",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#D5DFEA",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  modalSecondaryText: {
+    color: "#162D55",
+    fontSize: 13,
     fontWeight: "700",
   },
 

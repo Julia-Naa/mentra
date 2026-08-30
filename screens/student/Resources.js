@@ -199,6 +199,8 @@ export default function Resources({
               />
 
               <TextInput
+                value={searchText}
+                onChangeText={setSearchText}
                 placeholder="Search for therapists, resources..."
                 placeholderTextColor="#91A0B7"
                 style={styles.topSearchInput}

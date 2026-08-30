@@ -15,6 +15,7 @@ import { useUnreadCount } from "../../hooks/useUnreadCount";
 import { useUnreadMessageCount } from "../../hooks/useUnreadMessageCount";
 
 export default function Therapists({
+  initialSearch,
   onDashboard,
   onAppointments,
   onMessages,
@@ -30,7 +31,7 @@ export default function Therapists({
   const { user } = useAuth();
   const unreadCount = useUnreadCount();
   const unreadMessageCount = useUnreadMessageCount();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch || "");
   const [therapists, setTherapists] = useState([]);
 
   useEffect(() => {

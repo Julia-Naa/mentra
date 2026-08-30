@@ -46,6 +46,7 @@ function AppShell() {
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] = useState(null);
+  const [pendingTherapistSearch, setPendingTherapistSearch] = useState("");
 
   // Only auto-navigate on an actual sign-in/sign-out transition (user id
   // changes), not on every user object update (e.g. a profile edit calling
@@ -123,6 +124,10 @@ function AppShell() {
       <DashboardScreen
         onLogout={handleLogout}
         onTherapists={() => setScreen("therapists")}
+        onSearchTherapists={(query) => {
+          setPendingTherapistSearch(query);
+          setScreen("therapists");
+        }}
         onAppointments={() => setScreen("appointments")}
         onMessages={() => setScreen("messages")}
         onResources={() => setScreen("resources")}
@@ -145,6 +150,7 @@ function AppShell() {
   if (screen === "therapists") {
     return (
       <TherapistsScreen
+        initialSearch={pendingTherapistSearch}
         onDashboard={() => setScreen("dashboard")}
         onAppointments={() => setScreen("appointments")}
         onMessages={() => setScreen("messages")}

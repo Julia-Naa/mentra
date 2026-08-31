@@ -6,45 +6,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
-const questions = [
-  {
-    id: 1,
-    question: "What is Mentra?",
-    answer:
-      "Mentra is a mental health support platform designed to help university students connect with counsellors and therapists, book sessions, communicate securely, and access mental health support.",
-  },
-  {
-    id: 2,
-    question: "Who can use Mentra?",
-    answer:
-      "Mentra is designed primarily for university students who want convenient access to professional mental health and counselling support.",
-  },
-  {
-    id: 3,
-    question: "How do I find a counsellor?",
-    answer:
-      "After creating an account, you can browse available counsellors and therapists based on their areas of expertise, availability, and other relevant information.",
-  },
-  {
-    id: 4,
-    question: "Can I book an appointment online?",
-    answer:
-      "Yes. Students will be able to view available appointment times and request or book sessions directly through the platform.",
-  },
-  {
-    id: 5,
-    question: "Can I communicate with my counsellor online?",
-    answer:
-      "Yes. Mentra is designed to provide secure communication between students and their assigned counsellors or therapists.",
-  },
-  {
-    id: 6,
-    question: "Is my information kept private?",
-    answer:
-      "Mentra is designed with privacy and security in mind. Personal information and conversations should only be accessible to authorised users and handled according to applicable privacy requirements.",
-  },
-];
+import { FAQ_ITEMS as questions } from "../data/legalContent";
 
 export default function FAQ() {
   const [openId, setOpenId] = useState(null);

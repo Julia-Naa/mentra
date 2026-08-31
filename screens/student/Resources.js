@@ -7,10 +7,12 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  Linking,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { apiGet } from "../../api/client";
+import { apiGet, apiPost, apiDelete } from "../../api/client";
+import InfoModal, { Paragraph } from "../../components/InfoModal";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
 
@@ -47,6 +49,7 @@ export default function Resources({
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchText, setSearchText] = useState("");
   const [resources, setResources] = useState([]);
+  const [viewingResource, setViewingResource] = useState(null);
 
   useEffect(() => {
     apiGet("/resources")
@@ -55,6 +58,35 @@ export default function Resources({
       )
       .catch(() => {});
   }, []);
+
+  const openResource = (resource) => {
+    if (resource?.url) {
+      Linking.openURL(resource.url);
+    } else if (resource) {
+      // Most seeded resources are self-contained (the body text is the whole
+      // guide) rather than a link out — show it in place instead of leaving
+      // the button with nowhere to go.
+      setViewingResource(resource);
+    }
+  };
+
+  const toggleBookmark = async (resource) => {
+    setResources((prev) =>
+      prev.map((r) => (r.id === resource.id ? { ...r, isBookmarked: !r.isBookmarked } : r))
+    );
+    try {
+      if (resource.isBookmarked) {
+        await apiDelete(`/resources/${resource.id}/bookmark`);
+      } else {
+        await apiPost(`/resources/${resource.id}/bookmark`);
+      }
+    } catch {
+      // Revert the optimistic toggle if the request failed.
+      setResources((prev) =>
+        prev.map((r) => (r.id === resource.id ? { ...r, isBookmarked: resource.isBookmarked } : r))
+      );
+    }
+  };
 
   const filteredResources = resources.filter((resource) => {
     const matchesCategory =
@@ -315,7 +347,7 @@ export default function Resources({
           </ScrollView>
 
           {/* FEATURED */}
-          {selectedCategory === "All" && searchText === "" && (
+          {selectedCategory === "All" && searchText === "" && resources.length > 0 && (
             <View style={styles.featuredCard}>
 
               <View style={styles.featuredText}>
@@ -326,18 +358,19 @@ export default function Resources({
                 </View>
 
                 <Text style={styles.featuredTitle}>
-                  Taking Care of Your Mental Health at University
+                  {resources[0].title}
                 </Text>
 
                 <Text style={styles.featuredDescription}>
-                  University life can be exciting but challenging.
-                  Learn practical ways to protect your mental health,
-                  manage stress and know when to ask for help.
+                  {resources[0].description}
                 </Text>
 
-                <TouchableOpacity style={styles.featuredButton}>
+                <TouchableOpacity
+                  style={styles.featuredButton}
+                  onPress={() => openResource(resources[0])}
+                >
                   <Text style={styles.featuredButtonText}>
-                    Read Guide
+                    {resources[0].type === "Video" ? "Watch Now" : "Read Guide"}
                   </Text>
 
                   <Ionicons
@@ -383,6 +416,8 @@ export default function Resources({
               <ResourceCard
                 key={resource.id}
                 resource={resource}
+                onOpen={() => openResource(resource)}
+                onBookmark={() => toggleBookmark(resource)}
               />
             ))}
           </View>
@@ -407,6 +442,10 @@ export default function Resources({
 
         </ScrollView>
       </View>
+
+      <InfoModal visible={!!viewingResource} onClose={() => setViewingResource(null)} title={viewingResource?.title || ""}>
+        <Paragraph>{viewingResource?.body}</Paragraph>
+      </InfoModal>
     </View>
   );
 }
@@ -414,7 +453,7 @@ export default function Resources({
 
 /* RESOURCE CARD */
 
-function ResourceCard({ resource }) {
+function ResourceCard({ resource, onOpen, onBookmark }) {
   const getTypeColor = () => {
     if (resource.type === "Article") return "#EAF0FF";
     if (resource.type === "Video") return "#FFE9EF";
@@ -471,11 +510,11 @@ function ResourceCard({ resource }) {
             </Text>
           </View>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={onBookmark}>
             <Ionicons
-              name="bookmark-outline"
+              name={resource.isBookmarked ? "bookmark" : "bookmark-outline"}
               size={20}
-              color="#8192AA"
+              color={resource.isBookmarked ? "#4CC9C0" : "#8192AA"}
             />
           </TouchableOpacity>
         </View>
@@ -505,7 +544,7 @@ function ResourceCard({ resource }) {
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.openButton}>
+          <TouchableOpacity style={styles.openButton} onPress={onOpen}>
             <Text style={styles.openButtonText}>
               {resource.type === "Video"
                 ? "Watch"

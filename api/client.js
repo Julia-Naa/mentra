@@ -40,4 +40,31 @@ export const apiPatch = (path, body) => request(path, { method: "PATCH", body })
 export const apiPut = (path, body) => request(path, { method: "PUT", body });
 export const apiDelete = (path) => request(path, { method: "DELETE" });
 
+// Multipart upload — deliberately skips the JSON request() path above: no
+// Content-Type header (fetch sets the multipart boundary itself) and no
+// JSON.stringify on the body.
+export async function apiUpload(path, formData) {
+  const token = await getToken(TOKEN_KEY);
+
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      "bypass-tunnel-reminder": "1",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+
+  if (response.status === 401) {
+    await deleteToken(TOKEN_KEY);
+    if (onUnauthorized) onUnauthorized();
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || "Upload failed");
+  }
+  return data;
+}
+
 export { TOKEN_KEY };

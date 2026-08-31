@@ -25,6 +25,7 @@ import Notifications from "./screens/student/Notifications";
 import CounsellorDashboard from "./screens/counsellor/CounsellorDashboard";
 import CounsellorAppointments from "./screens/counsellor/CounsellorAppointments";
 import CounsellorStudents from "./screens/counsellor/CounsellorStudents";
+import StudentDetail from "./screens/counsellor/StudentDetail";
 import CounsellorMessages from "./screens/counsellor/CounsellorMessages";
 import CounsellorAvailability from "./screens/counsellor/CounsellorAvailability";
 import CounsellorSettings from "./screens/counsellor/CounsellorSettings";
@@ -46,6 +47,7 @@ function AppShell() {
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [selectedCounsellorAppointment, setSelectedCounsellorAppointment] = useState(null);
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [pendingTherapistSearch, setPendingTherapistSearch] = useState("");
 
   // Only auto-navigate on an actual sign-in/sign-out transition (user id
@@ -382,6 +384,28 @@ function AppShell() {
         onSettings={() => setScreen("counsellor-settings")}
         onLogout={handleLogout}
         onNotifications={() => setScreen("counsellor-notifications")}
+        onViewStudent={(id) => {
+          setSelectedStudentId(id);
+          setScreen("counsellor-student-detail");
+        }}
+      />
+    );
+  }
+
+  if (screen === "counsellor-student-detail") {
+    return (
+      <StudentDetail
+        studentId={selectedStudentId}
+        onBack={() => setScreen("counsellor-students")}
+        onDashboard={() => setScreen("counsellor-dashboard")}
+        onAppointments={() => setScreen("counsellor-appointments")}
+        onStudents={() => setScreen("counsellor-students")}
+        onMessages={() => setScreen("counsellor-messages")}
+        onAvailability={() => setScreen("counsellor-availability")}
+        onProfile={() => setScreen("counsellor-profile")}
+        onSettings={() => setScreen("counsellor-settings")}
+        onLogout={handleLogout}
+        onNotifications={() => setScreen("counsellor-notifications")}
       />
     );
   }
@@ -396,6 +420,10 @@ function AppShell() {
         onProfile={() => setScreen("counsellor-profile")}
         onSettings={() => setScreen("counsellor-settings")}
         onLogout={handleLogout}
+        onViewStudent={(id) => {
+          setSelectedStudentId(id);
+          setScreen("counsellor-student-detail");
+        }}
       />
     );
   }

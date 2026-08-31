@@ -13,6 +13,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { apiGet, apiPatch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { TermsModal, PrivacyModal, FAQModal } from "../../components/LegalModals";
+import ContactSupportModal from "../../components/ContactSupportModal";
+import ChangePasswordModal from "../../components/ChangePasswordModal";
 
 export default function Settings({
   onDashboard,
@@ -29,6 +32,8 @@ export default function Settings({
   const isMobile = width < 900;
   const { user } = useAuth();
   const unreadCount = useUnreadCount();
+
+  const [activeModal, setActiveModal] = useState(null); // "terms" | "privacy" | "faq" | "contact" | "password" | null
 
   const [appointmentNotifications, setAppointmentNotifications] =
     useState(true);
@@ -315,6 +320,7 @@ export default function Settings({
               icon="lock-closed-outline"
               title="Change Password"
               description="Update your account password."
+              onPress={() => setActiveModal("password")}
             />
 
             <ToggleSetting
@@ -329,6 +335,7 @@ export default function Settings({
               icon="shield-outline"
               title="Privacy Preferences"
               description="Manage how your information is used."
+              onPress={() => setActiveModal("privacy")}
             />
 
           </SettingsSection>
@@ -382,12 +389,14 @@ export default function Settings({
               icon="chatbox-ellipses-outline"
               title="Contact Support"
               description="Get help from the Mentra support team."
+              onPress={() => setActiveModal("contact")}
             />
 
             <ActionSetting
               icon="information-circle-outline"
               title="Frequently Asked Questions"
               description="Find answers to common questions."
+              onPress={() => setActiveModal("faq")}
             />
 
           </SettingsSection>
@@ -434,6 +443,12 @@ export default function Settings({
         </ScrollView>
 
       </View>
+
+      <TermsModal visible={activeModal === "terms"} onClose={() => setActiveModal(null)} />
+      <PrivacyModal visible={activeModal === "privacy"} onClose={() => setActiveModal(null)} />
+      <FAQModal visible={activeModal === "faq"} onClose={() => setActiveModal(null)} />
+      <ContactSupportModal visible={activeModal === "contact"} onClose={() => setActiveModal(null)} />
+      <ChangePasswordModal visible={activeModal === "password"} onClose={() => setActiveModal(null)} />
     </View>
   );
 }
@@ -540,9 +555,10 @@ function ActionSetting({
   icon,
   title,
   description,
+  onPress,
 }) {
   return (
-    <TouchableOpacity style={styles.settingItem}>
+    <TouchableOpacity style={styles.settingItem} onPress={onPress}>
 
       <View style={styles.settingIcon}>
         <Ionicons

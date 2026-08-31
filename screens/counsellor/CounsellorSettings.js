@@ -13,6 +13,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { apiGet, apiPatch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
+import { PrivacyModal, TermsModal } from "../../components/LegalModals";
+import ContactSupportModal from "../../components/ContactSupportModal";
 
 export default function CounsellorSettings({
   onDashboard,
@@ -28,6 +30,8 @@ export default function CounsellorSettings({
   const isMobile = width < 900;
   const { user } = useAuth();
   const unreadCount = useUnreadCount();
+
+  const [activeModal, setActiveModal] = useState(null); // "privacy" | "contact" | "terms" | null
 
   const [notifications, setNotifications] = useState(true);
   const [appointmentReminders, setAppointmentReminders] =
@@ -334,14 +338,14 @@ export default function CounsellorSettings({
               icon="shield-outline"
               title="Privacy Settings"
               description="Control how your information is shared"
-              onPress={() => {}}
+              onPress={() => setActiveModal("privacy")}
             />
 
             <SettingsRow
               icon="eye-outline"
               title="Student Information"
               description="Manage visibility of your professional information"
-              onPress={() => {}}
+              onPress={() => setActiveModal("privacy")}
             />
           </SettingsSection>
 
@@ -356,14 +360,14 @@ export default function CounsellorSettings({
               icon="chatbox-ellipses-outline"
               title="Contact Support"
               description="Get help from the Mentra support team"
-              onPress={() => {}}
+              onPress={() => setActiveModal("contact")}
             />
 
             <SettingsRow
               icon="document-text-outline"
               title="Terms & Privacy Policy"
               description="Read Mentra's terms and privacy information"
-              onPress={() => {}}
+              onPress={() => setActiveModal("terms")}
             />
           </SettingsSection>
 
@@ -386,6 +390,10 @@ export default function CounsellorSettings({
 
         </ScrollView>
       </View>
+
+      <PrivacyModal visible={activeModal === "privacy"} onClose={() => setActiveModal(null)} />
+      <TermsModal visible={activeModal === "terms"} onClose={() => setActiveModal(null)} />
+      <ContactSupportModal visible={activeModal === "contact"} onClose={() => setActiveModal(null)} />
     </View>
   );
 }

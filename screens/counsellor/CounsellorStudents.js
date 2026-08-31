@@ -33,6 +33,7 @@ export default function CounsellorStudents({
   onSettings,
   onLogout,
   onNotifications,
+  onViewStudent,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -361,6 +362,7 @@ export default function CounsellorStudents({
                 <StudentCard
                   key={student.id}
                   student={student}
+                  onView={() => onViewStudent && onViewStudent(student.id)}
                 />
               ))
             )}
@@ -399,7 +401,7 @@ function SummaryCard({ icon, number, label }) {
 
 /* STUDENT CARD */
 
-function StudentCard({ student }) {
+function StudentCard({ student, onView }) {
   const initials = student.name
     .split(" ")
     .map((name) => name[0])
@@ -502,7 +504,7 @@ function StudentCard({ student }) {
         </Text>
       </View>
 
-      <TouchableOpacity style={styles.viewButton}>
+      <TouchableOpacity style={styles.viewButton} onPress={onView}>
         <Text style={styles.viewButtonText}>
           View
         </Text>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,12 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { TermsModal, PrivacyModal, FAQModal } from "./LegalModals";
+import ContactSupportModal from "./ContactSupportModal";
 
 export default function Footer() {
+  const [activeModal, setActiveModal] = useState(null); // "terms" | "privacy" | "faq" | "contact" | null
+
   return (
     <View style={styles.container}>
 
@@ -101,19 +105,19 @@ export default function Footer() {
             SUPPORT
           </Text>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveModal("faq")}>
             <Text style={styles.link}>
               FAQs
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveModal("contact")}>
             <Text style={styles.link}>
               Contact Us
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveModal("faq")}>
             <Text style={styles.link}>
               Help Center
             </Text>
@@ -165,13 +169,13 @@ export default function Footer() {
 
         <View style={styles.legalLinks}>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveModal("privacy")}>
             <Text style={styles.legalLink}>
               Privacy Policy
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveModal("terms")}>
             <Text style={styles.legalLink}>
               Terms of Service
             </Text>
@@ -181,6 +185,10 @@ export default function Footer() {
 
       </View>
 
+      <TermsModal visible={activeModal === "terms"} onClose={() => setActiveModal(null)} />
+      <PrivacyModal visible={activeModal === "privacy"} onClose={() => setActiveModal(null)} />
+      <FAQModal visible={activeModal === "faq"} onClose={() => setActiveModal(null)} />
+      <ContactSupportModal visible={activeModal === "contact"} onClose={() => setActiveModal(null)} />
     </View>
   );
 }

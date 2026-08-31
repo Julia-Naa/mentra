@@ -33,12 +33,40 @@ export default function Therapists({
   const unreadMessageCount = useUnreadMessageCount();
   const [search, setSearch] = useState(initialSearch || "");
   const [therapists, setTherapists] = useState([]);
+  const [allSpecializations, setAllSpecializations] = useState([]);
+  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
+  const [sortBy, setSortBy] = useState("recommended");
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [showSortMenu, setShowSortMenu] = useState(false);
 
+  const SORT_OPTIONS = [
+    { value: "recommended", label: "Recommended" },
+    { value: "rating", label: "Highest Rated" },
+    { value: "experience", label: "Most Experienced" },
+    { value: "reviews", label: "Most Reviewed" },
+  ];
+
+  // Build the filter menu's specialization list from a one-time unfiltered
+  // fetch, so choosing a filter later doesn't shrink the menu's own options.
   useEffect(() => {
     apiGet("/therapists")
-      .then(({ therapists }) => setTherapists(therapists))
+      .then(({ therapists }) => {
+        const specs = new Set();
+        therapists.forEach((t) => t.specializations.forEach((s) => specs.add(s)));
+        setAllSpecializations([...specs].sort());
+      })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (selectedSpecialization) params.set("specialization", selectedSpecialization);
+    if (sortBy !== "recommended") params.set("sortBy", sortBy);
+    const qs = params.toString();
+    apiGet(`/therapists${qs ? `?${qs}` : ""}`)
+      .then(({ therapists }) => setTherapists(therapists))
+      .catch(() => {});
+  }, [selectedSpecialization, sortBy]);
 
   const filteredTherapists = therapists.filter((therapist) =>
     therapist.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -373,7 +401,13 @@ export default function Therapists({
           </View>
 
 
-          <TouchableOpacity style={styles.filterButton}>
+          <TouchableOpacity
+            style={styles.filterButton}
+            onPress={() => {
+              setShowFilterMenu((v) => !v);
+              setShowSortMenu(false);
+            }}
+          >
 
             <Ionicons
               name="options-outline"
@@ -382,12 +416,42 @@ export default function Therapists({
             />
 
             <Text style={styles.filterText}>
-              Filters
+              {selectedSpecialization || "Filters"}
             </Text>
 
           </TouchableOpacity>
 
         </View>
+
+        {showFilterMenu && (
+          <View style={styles.dropdownMenu}>
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              onPress={() => {
+                setSelectedSpecialization(null);
+                setShowFilterMenu(false);
+              }}
+            >
+              <Text style={[styles.dropdownItemText, !selectedSpecialization && styles.dropdownItemTextActive]}>
+                All Specializations
+              </Text>
+            </TouchableOpacity>
+            {allSpecializations.map((spec) => (
+              <TouchableOpacity
+                key={spec}
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setSelectedSpecialization(spec);
+                  setShowFilterMenu(false);
+                }}
+              >
+                <Text style={[styles.dropdownItemText, selectedSpecialization === spec && styles.dropdownItemTextActive]}>
+                  {spec}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
 
         {/* THERAPIST COUNT */}
@@ -398,14 +462,20 @@ export default function Therapists({
             {filteredTherapists.length} therapists available
           </Text>
 
-          <TouchableOpacity style={styles.sortButton}>
+          <TouchableOpacity
+            style={styles.sortButton}
+            onPress={() => {
+              setShowSortMenu((v) => !v);
+              setShowFilterMenu(false);
+            }}
+          >
 
             <Text style={styles.sortText}>
-              Recommended
+              {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
             </Text>
 
             <Ionicons
-              name="chevron-down"
+              name={showSortMenu ? "chevron-up" : "chevron-down"}
               size={17}
               color="#718096"
             />
@@ -413,6 +483,25 @@ export default function Therapists({
           </TouchableOpacity>
 
         </View>
+
+        {showSortMenu && (
+          <View style={[styles.dropdownMenu, styles.dropdownMenuRight]}>
+            {SORT_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={styles.dropdownItem}
+                onPress={() => {
+                  setSortBy(option.value);
+                  setShowSortMenu(false);
+                }}
+              >
+                <Text style={[styles.dropdownItemText, sortBy === option.value && styles.dropdownItemTextActive]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
 
         {/* THERAPIST CARDS */}
@@ -835,6 +924,37 @@ const styles = StyleSheet.create({
     color: "#52637A",
     fontSize: 15,
     fontWeight: "600",
+  },
+
+  dropdownMenu: {
+    marginTop: 8,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DCE6EC",
+    borderRadius: 12,
+    paddingVertical: 6,
+    alignSelf: "flex-end",
+    minWidth: 220,
+  },
+
+  dropdownMenuRight: {
+    marginTop: -10,
+    marginBottom: 10,
+  },
+
+  dropdownItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+
+  dropdownItemText: {
+    fontSize: 14,
+    color: "#52637A",
+  },
+
+  dropdownItemTextActive: {
+    color: "#20A995",
+    fontWeight: "700",
   },
 
 

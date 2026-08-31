@@ -7,12 +7,15 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  ActivityIndicator,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { apiGet, apiPatch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
+import Avatar from "../../components/Avatar";
+import { pickAndUploadAvatar } from "../../utils/avatarUpload";
 
 export default function Profile({
   onDashboard,
@@ -37,6 +40,8 @@ export default function Profile({
   const [phone, setPhone] = useState("");
   const [university, setUniversity] = useState("");
   const [programme, setProgramme] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   useEffect(() => {
     apiGet("/profile").then(({ user }) => {
@@ -45,8 +50,24 @@ export default function Profile({
       setPhone(user.phone || "");
       setUniversity(user.university || "");
       setProgramme(user.programme || "");
+      setAvatarUrl(user.avatarUrl || null);
     });
   }, []);
+
+  const handleChangePhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const user = await pickAndUploadAvatar();
+      if (user) {
+        setAvatarUrl(user.avatarUrl || null);
+        setAuthUser(user);
+      }
+    } catch (e) {
+      console.error("Avatar upload failed:", e.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const saveProfile = async () => {
     const { user } = await apiPatch("/profile", { name, email, phone, university, programme });
@@ -302,19 +323,19 @@ export default function Profile({
             <View style={styles.profileTop}>
 
               <View style={styles.largeAvatar}>
-                <Ionicons
-                  name="person"
-                  size={55}
-                  color="#FFFFFF"
-                />
+                <Avatar avatarUrl={avatarUrl} size={105} backgroundColor="#42C4BE" />
 
                 {editing && (
-                  <TouchableOpacity style={styles.cameraButton}>
-                    <Ionicons
-                      name="camera-outline"
-                      size={16}
-                      color="#FFFFFF"
-                    />
+                  <TouchableOpacity style={styles.cameraButton} onPress={handleChangePhoto} disabled={uploadingPhoto}>
+                    {uploadingPhoto ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Ionicons
+                        name="camera-outline"
+                        size={16}
+                        color="#FFFFFF"
+                      />
+                    )}
                   </TouchableOpacity>
                 )}
               </View>

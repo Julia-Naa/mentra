@@ -35,6 +35,7 @@ export default function CounsellorMessages({
   onProfile,
   onSettings,
   onLogout,
+  onViewStudent,
 }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 900;
@@ -237,6 +238,7 @@ export default function CounsellorMessages({
               setMessage={setMessage}
               sendMessage={sendMessage}
               onBack={goBackToList}
+              onViewStudent={onViewStudent}
               mobile
             />
           </View>
@@ -357,6 +359,7 @@ export default function CounsellorMessages({
                     message={message}
                     setMessage={setMessage}
                     sendMessage={sendMessage}
+                    onViewStudent={onViewStudent}
                   />
                 ) : (
                   <EmptyConversation />
@@ -378,6 +381,7 @@ function Conversation({
   setMessage,
   sendMessage,
   onBack,
+  onViewStudent,
   mobile,
 }) {
   return (
@@ -418,26 +422,10 @@ function Conversation({
         </View>
 
         <View style={styles.headerActions}>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => onViewStudent && onViewStudent(student.id)}>
             <Ionicons
-              name="call-outline"
-              size={21}
-              color="#607794"
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity>
-            <Ionicons
-              name="videocam-outline"
-              size={22}
-              color="#607794"
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity>
-            <Ionicons
-              name="ellipsis-vertical"
-              size={21}
+              name="person-circle-outline"
+              size={23}
               color="#607794"
             />
           </TouchableOpacity>
@@ -500,14 +488,6 @@ function Conversation({
 
       {/* INPUT */}
       <View style={styles.inputArea}>
-        <TouchableOpacity style={styles.attachButton}>
-          <Ionicons
-            name="add-outline"
-            size={24}
-            color="#70819D"
-          />
-        </TouchableOpacity>
-
         <TextInput
           value={message}
           onChangeText={setMessage}

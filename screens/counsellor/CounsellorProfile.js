@@ -7,12 +7,15 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
+  ActivityIndicator,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { apiGet, apiPatch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useUnreadCount } from "../../hooks/useUnreadCount";
+import Avatar from "../../components/Avatar";
+import { pickAndUploadAvatar } from "../../utils/avatarUpload";
 
 export default function CounsellorProfile({
   onDashboard,
@@ -40,6 +43,8 @@ export default function CounsellorProfile({
   const [bio, setBio] = useState("");
   const [specializations, setSpecializations] = useState("");
   const [qualifications, setQualifications] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   useEffect(() => {
     apiGet("/profile").then(({ user }) => {
@@ -51,8 +56,24 @@ export default function CounsellorProfile({
       setBio(user.bio || "");
       setSpecializations(user.specializations.join(", "));
       setQualifications(user.qualifications.join(", "));
+      setAvatarUrl(user.avatarUrl || null);
     });
   }, []);
+
+  const handleChangePhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const user = await pickAndUploadAvatar();
+      if (user) {
+        setAvatarUrl(user.avatarUrl || null);
+        setAuthUser(user);
+      }
+    } catch (e) {
+      console.error("Avatar upload failed:", e.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const saveProfile = async () => {
     const { user } = await apiPatch("/profile", {
@@ -239,22 +260,24 @@ export default function CounsellorProfile({
               <View style={styles.profilePhotoContainer}>
 
                 <View style={styles.profilePhoto}>
-                  <Ionicons
-                    name="person"
-                    size={55}
-                    color="#FFFFFF"
-                  />
+                  <Avatar avatarUrl={avatarUrl} size={100} backgroundColor="#42C4BE" />
                 </View>
 
                 {editing && (
                   <TouchableOpacity
                     style={styles.cameraButton}
+                    onPress={handleChangePhoto}
+                    disabled={uploadingPhoto}
                   >
-                    <Ionicons
-                      name="camera"
-                      size={16}
-                      color="#FFFFFF"
-                    />
+                    {uploadingPhoto ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Ionicons
+                        name="camera"
+                        size={16}
+                        color="#FFFFFF"
+                      />
+                    )}
                   </TouchableOpacity>
                 )}
 

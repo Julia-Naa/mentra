@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 
-export default function LoginScreen({ onSignup, onCounsellorSignup, onHome, onForgotPassword, onLogin }) {
+export default function LoginScreen({ onSignup, onCounsellorSignup, onAdminSignup, onHome, onForgotPassword, onLogin }) {
   const { login } = useAuth();
   const [loginRole, setLoginRole] = useState("student");
   const [email, setEmail] = useState("");
@@ -98,6 +98,15 @@ export default function LoginScreen({ onSignup, onCounsellorSignup, onHome, onFo
             >
               <Text style={[styles.roleOptionText, loginRole === "counsellor" && styles.roleOptionTextActive]}>
                 Counsellor
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.roleOption, loginRole === "admin" && styles.roleOptionActive]}
+              onPress={() => setLoginRole("admin")}
+            >
+              <Text style={[styles.roleOptionText, loginRole === "admin" && styles.roleOptionTextActive]}>
+                Admin
               </Text>
             </TouchableOpacity>
           </View>
@@ -236,9 +245,17 @@ export default function LoginScreen({ onSignup, onCounsellorSignup, onHome, onFo
               Don't have an account?
             </Text>
 
-            <TouchableOpacity onPress={loginRole === "counsellor" ? onCounsellorSignup : onSignup}>
+            <TouchableOpacity
+              onPress={
+                loginRole === "counsellor" ? onCounsellorSignup : loginRole === "admin" ? onAdminSignup : onSignup
+              }
+            >
               <Text style={styles.signupLink}>
-                {loginRole === "counsellor" ? "Create a counsellor account" : "Create a student account"}
+                {loginRole === "counsellor"
+                  ? "Create a counsellor account"
+                  : loginRole === "admin"
+                  ? "Create an admin account"
+                  : "Create a student account"}
               </Text>
             </TouchableOpacity>
           </View>

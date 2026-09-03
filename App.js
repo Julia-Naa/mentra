@@ -7,7 +7,9 @@ import LandingScreen from "./screens/auth/landingscreen";
 import LoginScreen from "./screens/auth/LoginScreen";
 import SignupScreen from "./screens/auth/SignupScreen";
 import CounsellorSignupScreen from "./screens/auth/CounsellorSignupScreen";
+import AdminSignupScreen from "./screens/auth/AdminSignupScreen";
 import ForgotPasswordScreen from "./screens/auth/ForgotPasswordScreen";
+import AdminDashboard from "./screens/admin/AdminDashboard";
 
 import DashboardScreen from "./screens/student/Dashboard";
 import TherapistsScreen from "./screens/student/Therapists";
@@ -58,7 +60,9 @@ function AppShell() {
   useEffect(() => {
     if (loading) return;
     if (user && prevUserId.current !== user.id) {
-      setScreen(user.role === "THERAPIST" ? "counsellor-dashboard" : "dashboard");
+      setScreen(
+        user.role === "THERAPIST" ? "counsellor-dashboard" : user.role === "ADMIN" ? "admin-dashboard" : "dashboard"
+      );
     } else if (!user) {
       setScreen("landing");
     }
@@ -87,6 +91,7 @@ function AppShell() {
       <LoginScreen
         onSignup={() => setScreen("signup")}
         onCounsellorSignup={() => setScreen("counsellor-signup")}
+        onAdminSignup={() => setScreen("admin-signup")}
         onHome={() => setScreen("landing")}
         onForgotPassword={() => setScreen("forgotPassword")}
         onLogin={() => {}}
@@ -110,6 +115,19 @@ function AppShell() {
         onHome={() => setScreen("landing")}
       />
     );
+  }
+
+  if (screen === "admin-signup") {
+    return (
+      <AdminSignupScreen
+        onLogin={() => setScreen("login")}
+        onHome={() => setScreen("landing")}
+      />
+    );
+  }
+
+  if (screen === "admin-dashboard") {
+    return <AdminDashboard onLogout={handleLogout} />;
   }
 
   if (screen === "forgotPassword") {

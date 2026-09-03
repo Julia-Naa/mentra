@@ -64,6 +64,38 @@ accounts are ready to use (password for all: `password123`):
 | Student    | Kwame Mensah   | `kwame.mensah@mentra.test`   |
 | Counsellor | Dr. Ama Boateng | `ama.boateng@mentra.test`   |
 | Counsellor | Dr. Kwame Asante | `kwame.asante@mentra.test` |
+| Admin      | Mentra Admin     | `admin@mentra.test`         |
+
+## Sharing a Live Link (Temporary Demo)
+
+There's no permanent hosting set up for this project — running it means
+running both servers locally (see this README and the backend's). For a
+quick shareable link (e.g. to demo on another device, or send to someone
+who can't run it locally), use [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/):
+
+1. Download `cloudflared` for your OS from the
+   [releases page](https://github.com/cloudflare/cloudflared/releases) — no
+   account or signup required for a quick tunnel.
+2. With the backend running (`npm run dev` in `mentra-backend`, default
+   port 5000), tunnel it:
+   ```bash
+   cloudflared tunnel --url http://localhost:5000
+   ```
+   Copy the `https://*.trycloudflare.com` URL it prints — this is your
+   backend's public URL.
+3. With the frontend running (`npx expo start --web --port 8090`), point it
+   at that backend URL and tunnel the frontend too:
+   ```bash
+   EXPO_PUBLIC_API_URL="<backend tunnel URL from step 2>" npx expo start --web --port 8090
+   cloudflared tunnel --url http://localhost:8090   # in a second terminal
+   ```
+4. Share the second `https://*.trycloudflare.com` URL — that's the live app.
+
+**This link is temporary** — it only works while both `cloudflared`
+processes and both dev servers keep running on that machine. It's meant
+for a same-day demo, not a permanent deployment. (A specific tunnel URL is
+deliberately not committed here, since it would go stale the moment the
+tunnel closes.)
 
 ## Project Structure
 
@@ -87,5 +119,9 @@ utils/                    # Shared helpers (formatting, avatar upload)
   hardcoded mock state — every screen now reads and writes real data through
   the backend API.
 - A handful of features are intentionally not built: real social login
-  (Google/Facebook/Apple), video/voice calling, and an admin panel (the app
-  has no admin-facing screens). See the backend README for related notes.
+  (Google/Facebook/Apple) and video/voice calling. See the backend README
+  for related notes.
+- Admin accounts (practitioner verification, resource management) are
+  created via self-service signup, same as student/counsellor accounts —
+  a deliberate scope simplification for this project, not a
+  production-safe pattern.

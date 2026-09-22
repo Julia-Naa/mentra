@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: mentra-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx prisma generate && npx prisma migrate deploy
+    startCommand: node server.js
+    envVars:
+      - key: DATABASE_URL
+        sync: false # set manually to the Neon pooled connection string (POSTGRES_PRISMA_URL)
+      - key: DIRECT_URL
+        sync: false # set manually to the Neon direct connection string (POSTGRES_URL_NON_POOLING)
+      - key: JWT_SECRET
+        generateValue: true
+      # PORT is injected automatically by Render — do not set it manually.

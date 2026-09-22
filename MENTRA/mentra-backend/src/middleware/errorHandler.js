@@ -1,0 +1,12 @@
+function asyncHandler(fn) {
+  return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+}
+
+// eslint-disable-next-line no-unused-vars
+function errorHandler(err, req, res, next) {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "Something went wrong" });
+}
+
+module.exports = { asyncHandler, errorHandler };

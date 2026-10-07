@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  STUDENT
+  THERAPIST
+  ADMIN
+}
+
+// Appointments are written as pending/confirmed/rejected/cancelled only.
+// "completed" and "expired" are derived at read time from status + startTime
+// (see src/lib/appointments.js effectiveAppointmentStatus) — never stored,
+// so nothing goes stale once a session's time passes.
+enum AppointmentStatus {
+  pending
+  confirmed
+  rejected
+  cancelled
+}
+
+enum MoodValue {
+  great
+  good
+  okay
+  low
+  bad
+}
+
+enum NotificationType {
+  appointment_requested
+  appointment_confirmed
+  appointment_rejected
+  appointment_cancelled
+  message_received
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  securityQuestion   String?
+  securityAnswerHash String?
+
+  // Student-only profile fields
+  phone      String?
+  university String?
+  programme  String?
+
+  // Therapist-only profile fields
+  title           String?
+  bio             String?
+  experienceYears Int?
+  // SQLite has no native scalar-list type, unlike Postgres — stored as a
+  // JSON-encoded array string and parsed/serialized at the API boundary
+  // (see lib/serialize.js), so the REST contract still deals in real arrays.
+  specializations String @default("[]")
+  qualifications  String @default("[]")
+
+  // Unifies CounsellorAvailability's "Accepting bookings" indicator and
+  // CounsellorSettings' "Accept New Appointments" toggle into one field.
+  acceptingAppointments Boolean @default(true)
+
+  // Slot-generation settings, edited alongside the weekly AvailabilityRule rows.
+  sessionDurationMinutes Int @default(50)
+  bufferMinutes          Int @default(10)
+
+  // Notification preferences (subset used per role; harmless if unused)
+  notifyAppointments Boolean @default(true)
+  notifyMessages     Boolean @default(true)
+  notifyEmail        Boolean @default(false)
+  darkMode           Boolean @default(false)
+
+  avatarUrl String?
+
+  // Therapist-only: gates visibility in the public directory. Admin-set,
+  // never client-assertable. Irrelevant for STUDENT/ADMIN roles.
+  verified Boolean @default(false)
+
+  appointmentsAsStudent   Appointment[]      @relation("StudentAppointments")
+  appointmentsAsTherapist Appointment[]      @relation("TherapistAppointments")
+  moodLogs                Mood[]
+  sentMessages            Message[]          @relation("SentMessages")
+  receivedMessages        Message[]          @relation("ReceivedMessages")
+  availabilityRules       AvailabilityRule[] @relation("TherapistAvailabilityRules")
+  availabilitySlots       AvailabilitySlot[] @relation("TherapistSlots")
+  resources               Resource[]         @relation("AuthoredResources")
+  notifications           Notification[]
+  reviewsGiven            Review[]           @relation("StudentReviews")
+  reviewsReceived         Review[]           @relation("TherapistReviews")
+  resourceBookmarks       ResourceBookmark[]
+}
+
+// Weekly recurring template edited by CounsellorAvailability.js (one row per
+// day of week). A generator (src/lib/availability.js) expands enabled rows
+// into concrete, individually-bookable AvailabilitySlot rows on demand.
+model AvailabilityRule {
+  id          String   @id @default(cuid())
+  therapist   User     @relation("TherapistAvailabilityRules", fields: [therapistId], references: [id])
+  therapistId String
+  dayOfWeek   Int // 0=Sunday .. 6=Saturday
+  enabled     Boolean  @default(true)
+  startMinute Int // minutes since local midnight
+  endMinute   Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([therapistId, dayOfWeek])
+}
+
+model AvailabilitySlot {
+  id          String       @id @default(cuid())
+  therapist   User         @relation("TherapistSlots", fields: [therapistId], references: [id])
+  therapistId String
+  startTime   DateTime
+  endTime     DateTime
+  isBooked    Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  appointment Appointment?
+
+  @@unique([therapistId, startTime])
+  @@index([therapistId, startTime])
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  student     User              @relation("StudentAppointments", fields: [studentId], references: [id])
+  studentId   String
+  therapist   User              @relation("TherapistAppointments", fields: [therapistId], references: [id])
+  therapistId String
+  slot        AvailabilitySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  slotId      String?           @unique
+  startTime   DateTime
+  sessionType String            @default("Video Session")
+  reason      String?
+  status      AppointmentStatus @default(pending)
+  notes       String? // private therapist notes, never shown to the student
+  createdAt   DateTime          @default(now())
+  review      Review?
+
+  @@index([studentId])
+  @@index([therapistId])
+}
+
+// One review per completed appointment — created by the student, about the
+// therapist. Enforced by the unique appointmentId (not by status; the
+// controller checks the appointment is effectively "completed" first).
+model Review {
+  id            String      @id @default(cuid())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  appointmentId String      @unique
+  student       User        @relation("StudentReviews", fields: [studentId], references: [id])
+  studentId     String
+  therapist     User        @relation("TherapistReviews", fields: [therapistId], references: [id])
+  therapistId   String
+  rating        Int // 1-5
+  comment       String?
+  createdAt     DateTime    @default(now())
+
+  @@index([therapistId])
+}
+
+model Mood {
+  id        String    @id @default(cuid())
+  user      User      @relation(fields: [userId], references: [id])
+  userId    String
+  mood      MoodValue
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  senderId   String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  receiverId String
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([senderId, receiverId])
+  @@index([receiverId, read])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  user      User             @relation(fields: [userId], references: [id])
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, read, createdAt])
+}
+
+model Resource {
+  id        String             @id @default(cuid())
+  title     String
+  body      String
+  url       String?
+  type      String             @default("Article") // "Article" | "Video" | "Guide"
+  category  String?
+  duration  String?
+  author    User               @relation("AuthoredResources", fields: [authorId], references: [id])
+  authorId  String
+  createdAt DateTime           @default(now())
+  bookmarks ResourceBookmark[]
+}
+
+// A student saving a resource for later. Unique per (user, resource) so
+// bookmarking twice just no-ops rather than creating duplicate rows.
+model ResourceBookmark {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  resource   Resource @relation(fields: [resourceId], references: [id])
+  resourceId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, resourceId])
+}
+
+model RateLimitAttempt {
+  id        String   @id @default(cuid())
+  ip        String
+  kind      String // "login" | "password-reset"
+  createdAt DateTime @default(now())
+
+  @@index([ip, kind, createdAt])
+}
+
+// Contact Support submissions from Settings or the public landing page footer.
+// Anonymous submitters are allowed (no auth required, no User relation) —
+// name/email are stored as plain strings so a logged-out visitor can still
+// reach support.
+model SupportTicket {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
